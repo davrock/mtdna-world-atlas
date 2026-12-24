@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>World mtDNA Atlas (Mitotree L) — 141,000 Years of Human Maternal History</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f172a'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23f472b6' stroke-width='2.6'/%3E%3Ccircle cx='16' cy='16' r='5.2' fill='none' stroke='%2393c5fd' stroke-width='1.6' stroke-dasharray='4 2'/%3E%3C/svg%3E" />
+    <meta name="description" content="Global Human mtDNA Atlas (Mitotree L): interactive maternal history across H, U5, K, J, T, V, I, W, X, A–D, M, and L0, ancient women & men, coding vs HVR1 mutation stability, and 28-country normalized prevalence." />
+    <meta name="theme-color" content="#0f172a" />
+    <link rel="canonical" href="https://davrock.github.io/mtdna-world-atlas/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="mtDNA Atlas Suite" />
+    <meta property="og:title" content="World mtDNA Atlas (Mitotree L) — 141,000 Years of Human Maternal History" />
+    <meta property="og:description" content="Explore 325,000+ mtFull Sequence testers and thousands of ancient women & men across every major human maternal haplogroup." />
+    <meta property="og:url" content="https://davrock.github.io/mtdna-world-atlas/" />
+    <meta property="og:image" content="https://davrock.github.io/mtdna-world-atlas/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="./src/styles.css" />
+    <link rel="stylesheet" href="./src/suite.css" />
+  </head>
+  <body>
+    <nav class="tier-bar" aria-label="mtDNA Atlas Suite navigation">
+      <div class="tier-bar-inner">
+        <div class="tier-crumbs">
+          <span class="suite-label">mtDNA Atlas</span>
+          <span class="tier-current" aria-current="page">World mtDNA</span>
+          <span class="suite-label" style="margin-left:0.65rem;opacity:0.75;">|</span>
+          <a class="tier-link" href="https://davrock.github.io/ydna-world-atlas/" target="_blank" rel="noopener">Y-DNA Suite &nearr;</a>
+        </div>
+        <span style="color:#94a3b8;">141,000 years of maternal lineages &amp; ancient genomes</span>
+      </div>
+    </nav>
+
+    <header class="site-header editorial-header">
+      <div class="container header-inner">
+        <div class="header-brand">
+          <p class="eyebrow">Human Mitochondrial Tree (Mitotree L &rarr; L0..Z) &bull; Tier 1 Global Companion</p>
+          <h1>World mtDNA Atlas: 141,000 Years of Maternal History</h1>
+          <p class="subtitle">
+            <strong id="hdr-global-testers">325,790</strong> mtFull Sequence testers (<span id="hdr-tree-ver">Mitotree</span>) — comparing <strong>H</strong>, <strong>U5</strong>, <strong>K</strong>, <strong>J</strong>, <strong>T</strong>, <strong>V</strong>, <strong>I</strong>, <strong>W</strong>, <strong>X</strong>, <strong>A–D</strong>, <strong>M</strong> &amp; <strong>L0</strong>.
+          </p>
+        </div>
+        <div class="header-right-stack">
+          <div class="header-actions">
+            <button type="button" class="btn-subtle" id="theme-toggle-btn" title="Switch theme">&#9680; Dusk</button>
+            <button type="button" class="btn-subtle" id="share-view-btn" title="Copy direct link">Share</button>
+            <button type="button" class="btn-subtle" id="glossary-toggle-btn">Glossary</button>
+            <a class="btn-subtle" href="./poster.html" target="_blank" rel="noopener">1-Page Poster</a>
+            <a class="btn-subtle" href="https://davrock.github.io/ydna-world-atlas/" target="_blank" rel="noopener">Y-DNA Atlas &nearr;</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="container suite-hero" role="search">
+        <label for="atlas-lookup-input">What does your mtDNA haplogroup mean? Enter a branch</label>
+        <input type="search" id="atlas-lookup-input" placeholder="U5b1d1a5, H, L0, Cheddar Man&hellip;" autocomplete="off" spellcheck="false" enterkeyhint="search" />
+        <div class="suite-tries"><span>Try</span>
+          <button type="button" class="example-chip" data-try="H">H</button>
+          <button type="button" class="example-chip" data-try="U5">U5</button>
+          <button type="button" class="example-chip" data-try="K">K</button>
+          <button type="button" class="example-chip" data-try="L0">L0</button>
+          <button type="button" class="example-chip" data-try="U5b1d1a5">U5b1d1a5</button>
+          <button type="button" class="example-chip" id="surprise-btn">Surprise me</button>
+        </div>
+      </div>
+
+      <div class="container">
+        <div id="atlas-lookup-results" class="lookup-results" hidden></div>
+      </div>
+
+      <div class="container" id="glossary-panel" hidden>
+        <div class="glossary-card">
+          <div class="card-head-row" style="margin-bottom:0.5rem;">
+            <h2 style="margin:0;font-size:1rem;">Plain-English mtDNA Glossary &amp; Methodology</h2>
+            <button type="button" class="btn-ghost" id="glossary-close-btn" style="padding:0.2rem 0.6rem;font-size:0.8rem;">Close &times;</button>
+          </div>
+          <div class="glossary-grid">
+            <div><strong>Mitochondrial Eve (<code>L</code>):</strong> Every living person (female or male) inherits mtDNA exclusively from their mother, tracing back to one woman ~141,000 BCE in Africa.</div>
+            <div><strong>Why mtDNA Looks So Different from Y-DNA:</strong> Roughly 81% of Irish men share one Bronze Age Y-line (<code>R-M269</code>), yet Irish mtDNA spreads across <code>H</code> (43%), <code>U</code> (23%), <code>J</code> (10%), <code>T</code> (9%), <code>V</code>, <code>I</code>, <code>W</code>, and <code>X</code> — classic signature of male-biased turnover vs. female continuity.</div>
+            <div><strong>The HVR1 Fast-Mutation Trap:</strong> Control-region sites (HVR1/HVR2, e.g. <code>C16519T</code>) mutate fast and flip back independently. Only Full Mitochondrial Sequence (FMS) coding-region variants reliably place a maternal branch.</div>
+            <div><strong>Full Population Carriers:</strong> Unlike Y-DNA (0.5&times; country population), both women and men carry mtDNA, so estimated living carriers scale against the full national population.</div>
+            <div><strong>100% GDPR-Clean &amp; Aggregate:</strong> Public FTDNA Discover Mitotree aggregate clade JSONs and published ancient genomes only — zero kit IDs, zero surnames, zero personal records.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="container kpi-strip" id="kpi-strip" aria-label="Key global mtDNA metrics">
+        <div class="kpi-card has-tip" tabindex="0" data-tip="Total mtFull Sequence testers on FTDNA's public Mitotree rooted at L (~140,974 BCE).">
+          <span class="kpi-label">Global mtFull Testers <span class="kpi-q" aria-hidden="true">?</span></span>
+          <span class="kpi-val" id="kpi-global">—</span>
+          <span class="kpi-sub" id="kpi-global-sub">Loading Mitotree root...</span>
+        </div>
+        <div class="kpi-card has-tip" tabindex="0" data-tip="Balanced global backbone covering African L0–L6, Eurasian M/N/R/H/U/K/J/T/V/I/W/X, East Asian D/F/G/Z, and American A/B/C.">
+          <span class="kpi-label">Global Macro Clades <span class="kpi-q" aria-hidden="true">?</span></span>
+          <span class="kpi-val" id="kpi-clades">—</span>
+          <span class="kpi-sub" id="kpi-clades-sub">Balanced world backbone</span>
+        </div>
+        <div class="kpi-card has-tip" tabindex="0" data-tip="Unique published ancient genomes — including both ancient women (absent from Y-DNA atlases) and ancient men with paired Y-DNA.">
+          <span class="kpi-label">Ancient DNA (♀ &amp; ♂) <span class="kpi-q" aria-hidden="true">?</span></span>
+          <span class="kpi-val" id="kpi-ancient">—</span>
+          <span class="kpi-sub" id="kpi-ancient-sub">Geocoded worldwide</span>
+        </div>
+        <div class="kpi-card has-tip" tabindex="0" data-tip="Unlike Irish Y-DNA (~81% R-M269), Irish mtDNA keeps deep Neolithic and Mesolithic maternal diversity intact.">
+          <span class="kpi-label">Ireland Maternal Mosaic <span class="kpi-q" aria-hidden="true">?</span></span>
+          <span class="kpi-val" id="kpi-ireland">—</span>
+          <span class="kpi-sub" id="kpi-ireland-sub">Contrast with ~81% Y-DNA R1b</span>
+        </div>
+        <div class="kpi-card kpi-highlight has-tip" tabindex="0" data-tip="Share of loaded defining mutations classified as Fast-mutating on Mitotree — showing why HVR1 matches alone can mislead.">
+          <span class="kpi-label">Fast-Rate Mutations <span class="kpi-q" aria-hidden="true">?</span></span>
+          <span class="kpi-val" id="kpi-fast">—</span>
+          <span class="kpi-sub" id="kpi-fast-sub">Coding vs. HVR stability</span>
+        </div>
+      </div>
+
+      <div class="container">
+        <details class="overview-drawer" id="overview-drawer">
+          <summary class="overview-summary">
+            <span><strong>Clade Overview</strong> &middot; How all <strong id="ov-total">325,790</strong> mtFull testers divide across humankind’s maternal haplogroups</span>
+            <span class="overview-toggle-hint">Expand &darr;</span>
+          </summary>
+          <div class="overview-body">
+            <div class="root-split-block">
+              <div class="root-split-head">
+                <span class="mini-kicker">Share of All FTDNA mtFull Testers (Click any segment)</span>
+                <span class="muted">See Tab 4 for full-population living carriers</span>
+              </div>
+              <div class="root-split-bar" id="overview-root-bar"></div>
+            </div>
+            <div class="branch-mini-grid" id="overview-branches"></div>
+          </div>
+        </details>
+      </div>
+
+      <div class="container">
+        <nav class="tab-bar" role="tablist" aria-label="Atlas views">
+          <button type="button" role="tab" id="tab-ltt" aria-controls="panel-ltt" aria-selected="true" class="active">1. Growth &amp; Waves</button>
+          <button type="button" role="tab" id="tab-phylo" aria-controls="panel-phylo" aria-selected="false" tabindex="-1">2. Tree &amp; Mutations</button>
+          <button type="button" role="tab" id="tab-ancient" aria-controls="panel-ancient" aria-selected="false" tabindex="-1">3. Ancient DNA (♀ &amp; ♂)</button>
+          <button type="button" role="tab" id="tab-global" aria-controls="panel-global" aria-selected="false" tabindex="-1">4. Global Homelands</button>
+          <button type="button" role="tab" id="tab-compare" aria-controls="panel-compare" aria-selected="false" tabindex="-1">5. MRCA &amp; Compare</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container main-content">
+      <!-- PANEL 1: LTT -->
+      <section role="tabpanel" id="panel-ltt" aria-labelledby="tab-ltt">
+        <div class="panel-inner">
+          <div class="section-head">
+            <div>
+              <h2>When Did Maternal Lineages Expand? (24,000 BCE – 1600 CE)</h2>
+              <p class="lead">
+                Compare maternal branching waves across <strong>Ice Age refugia</strong>, <strong>post-glacial hunter-gatherers</strong>, <strong>Neolithic farming</strong>, and the <strong>Bronze Age</strong> — revealing smooth female continuity in stark contrast to Y-DNA bottlenecks.
+              </p>
+            </div>
+            <div class="controls-inline">
+              <div class="seg-control" role="group" aria-label="LTT metric">
+                <button type="button" id="ltt-mode-splits" class="seg-btn active">Splits / 400y</button>
+                <button type="button" id="ltt-mode-rate" class="seg-btn">Growth Rate (&lambda;)</button>
+                <button type="button" id="ltt-mode-share" class="seg-btn">Stacked Share %</button>
+              </div>
+              <button type="button" class="btn-secondary" id="export-ltt-svg">SVG</button>
+              <button type="button" class="btn-secondary" id="export-ltt-json">JSON</button>
+            </div>
+          </div>
+
+          <div class="story-acts-strip" id="story-acts-strip"></div>
+          <div class="method-banner" id="story-act-callout" hidden></div>
+
+          <div class="card">
+            <div class="card-head-row">
+              <div>
+                <h3 id="ltt-chart-title">New Maternal Subclades per 400 Years</h3>
+                <p class="small-note" id="ltt-chart-sub">68% CI Gaussian smoothing</p>
+              </div>
+              <div class="controls-inline">
+                <label class="small-note" style="display:inline-flex;align-items:center;gap:0.35rem;"><input type="checkbox" id="ltt-climate-toggle" checked /> Climate eras</label>
+                <select id="ltt-smooth-select" aria-label="Smoothing mode">
+                  <option value="ci">Full 68% CI</option>
+                  <option value="light">Light (440 yr)</option>
+                  <option value="raw">Raw TMRCAs</option>
+                </select>
+              </div>
+            </div>
+            <div class="pill-row" id="ltt-series-pills" style="margin-bottom:0.65rem;"></div>
+            <div id="ltt-chart" class="chart-box"></div>
+          </div>
+
+          <div class="grid-2" style="margin-top:1rem;">
+            <div class="card">
+              <h3>Cumulative Dated Subclades</h3>
+              <div id="ltt-cum-chart" class="chart-box"></div>
+            </div>
+            <div class="card">
+              <h3>Key Takeaways</h3>
+              <ul id="ltt-takeaways" class="takeaway-list"></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 2: PHYLO & VARIANT STABILITY -->
+      <section role="tabpanel" id="panel-phylo" aria-labelledby="tab-phylo" hidden>
+        <div class="panel-inner">
+          <div class="section-head">
+            <div>
+              <h2>Zoomable Maternal Tree &amp; Mutation Stability</h2>
+              <p class="lead">
+                Click any wedge in the Mitotree sunburst to inspect its subclades, defining mutations, and <strong>Coding vs. HVR1/HVR2</strong> stability ratings.
+              </p>
+            </div>
+            <div class="controls-inline">
+              <div class="seg-control" role="group" aria-label="Sunburst color mode">
+                <button type="button" id="phylo-color-branch" class="seg-btn active">Branch</button>
+                <button type="button" id="phylo-color-era" class="seg-btn">Era</button>
+                <button type="button" id="phylo-color-bottleneck" class="seg-btn">Bottleneck</button>
+              </div>
+            </div>
+          </div>
+          <div id="phylo-quick-zoom" class="suite-tries" style="margin-bottom:0.65rem;"></div>
+          <div class="breadcrumb-row" id="phylo-breadcrumb" style="margin-bottom:0.5rem;"></div>
+          <div class="legend-row" id="phylo-legend" style="margin-bottom:0.75rem;"></div>
+
+          <div class="grid-2">
+            <div class="card" style="display:flex;align-items:center;justify-content:center;">
+              <div id="phylo-sunburst" style="width:100%;display:flex;justify-content:center;"></div>
+            </div>
+            <div class="card" id="phylo-detail"></div>
+          </div>
+
+          <div class="card" style="margin-top:1rem;">
+            <h3>Defining Mutation Stability: Coding Region vs. HVR Control Region</h3>
+            <div id="variant-stability-wrap"></div>
+          </div>
+
+          <div class="grid-2" style="margin-top:1rem;">
+            <div class="card">
+              <h3>Top Starburst Branches</h3>
+              <div class="table-scroll"><table class="data-table" id="starburst-table"><thead><tr><th>Clade</th><th>TMRCA</th><th>Children</th><th>Testers</th></tr></thead><tbody></tbody></table></div>
+            </div>
+            <div class="card">
+              <h3>Longest Maternal Bottlenecks</h3>
+              <div class="table-scroll"><table class="data-table" id="bottleneck-table"><thead><tr><th>Clade</th><th>Span</th><th>Duration</th><th>Testers</th></tr></thead><tbody></tbody></table></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 3: ANCIENT DNA (FEMALES & MALES) -->
+      <section role="tabpanel" id="panel-ancient" aria-labelledby="tab-ancient" hidden>
+        <div class="panel-inner">
+          <div class="section-head">
+            <div>
+              <h2>Global Ancient mtDNA Burials (Women &amp; Men)</h2>
+              <p class="lead">
+                Explore ancient genomes across six continents — including <strong>ancient women</strong> (absent from Y-DNA atlases) and ancient men with their paired Y-DNA haplogroup.
+              </p>
+            </div>
+            <div class="controls-inline">
+              <button type="button" class="btn-secondary" data-map-view="world">World</button>
+              <button type="button" class="btn-secondary" data-map-view="europe">Europe</button>
+              <button type="button" class="btn-secondary" data-map-view="eurasia">Eurasia</button>
+              <button type="button" class="btn-secondary" data-map-view="africa">Africa</button>
+              <button type="button" class="btn-secondary" data-map-view="americas">Americas</button>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:0.85rem;">
+            <div class="controls-inline" style="justify-content:space-between;flex-wrap:wrap;gap:0.75rem;">
+              <button type="button" class="btn-primary" id="anc-play-btn">&#9654; Play Timeline</button>
+              <input type="range" id="anc-slider" style="flex:1 1 220px;" aria-label="Maximum ancient sample date" />
+              <strong id="anc-year-label">1700 CE</strong>
+              <span class="badge-neutral" id="anc-count-label"></span>
+              <select id="anc-sex-filter" aria-label="Filter by biological sex">
+                <option value="ALL">All sexes</option>
+                <option value="F">Female (♀) only</option>
+                <option value="M">Male (♂) only</option>
+              </select>
+              <input type="search" id="anc-culture-filter" placeholder="Filter site, country, culture..." style="min-width:190px;" />
+              <div class="zoom-btns">
+                <button type="button" class="btn-secondary" id="anc-zoom-in" title="Zoom in">+</button>
+                <button type="button" class="btn-secondary" id="anc-zoom-out" title="Zoom out">&minus;</button>
+                <button type="button" class="btn-secondary" id="anc-zoom-reset" title="Reset view">&#10226;</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="pill-row" id="anc-legend" style="margin-bottom:0.75rem;"></div>
+
+          <div class="grid-2">
+            <div class="card" style="padding:0.5rem;">
+              <div id="anc-map" style="width:100%;"></div>
+            </div>
+            <div class="card" id="anc-detail"></div>
+          </div>
+
+          <div class="card" style="margin-top:1rem;">
+            <h3>Visible Ancient Burials (First 80 Shown)</h3>
+            <div class="table-scroll"><table class="data-table" id="anc-geo-table"><thead><tr><th>Burial</th><th>Sex</th><th>Date</th><th>mtDNA</th><th>Site / Country</th><th>Paired Y-DNA</th></tr></thead><tbody></tbody></table></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 4: GLOBAL HOMELANDS -->
+      <section role="tabpanel" id="panel-global" aria-labelledby="tab-global" hidden>
+        <div class="panel-inner">
+          <div class="section-head">
+            <div>
+              <h2>Where Are Human Maternal Lineages Concentrated Today?</h2>
+              <p class="lead">
+                Adjusted for each country’s FTDNA testing denominator to cancel out testing bias — with <strong>95% Wilson confidence intervals</strong> and full-population living carrier estimates.
+              </p>
+            </div>
+            <div class="controls-inline">
+              <div class="seg-control" role="group" aria-label="Country metric">
+                <button type="button" id="mode-prev" class="seg-btn active">Adjusted Share %</button>
+                <button type="button" id="mode-pop" class="seg-btn">Est. Living Carriers</button>
+                <button type="button" id="mode-raw" class="seg-btn">Raw Kits</button>
+              </div>
+              <button type="button" class="btn-secondary" id="export-geo-csv">CSV</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>28-Country &times; 12-Haplogroup Prevalence Heatmap</h3>
+            <p class="small-note">Click any cell or column header to inspect that haplogroup below.</p>
+            <div class="table-scroll" id="world-heatmap-wrap"></div>
+          </div>
+
+          <div class="card" style="margin-top:1rem;">
+            <div class="card-head-row">
+              <div>
+                <h3 id="geo-chart-title">H — Adjusted Share by Country</h3>
+                <p class="small-note" id="geo-chart-sub"></p>
+              </div>
+              <div class="controls-inline">
+                <select id="geo-clade-select" aria-label="Select mtDNA haplogroup"></select>
+                <label class="small-note" style="display:inline-flex;align-items:center;gap:0.35rem;"><input type="checkbox" id="geo-include-diaspora" /> Include diaspora (US/CA/BR/AU)</label>
+              </div>
+            </div>
+            <div id="geo-bar-chart" class="chart-box"></div>
+          </div>
+
+          <div class="card" style="margin-top:1rem;">
+            <h3>Major Maternal Haplogroups Summary</h3>
+            <div class="table-scroll"><table class="data-table" id="global-matrix-table"><thead><tr><th>Haplogroup</th><th>TMRCA</th><th>Global Kits</th><th>Share</th><th>Top Homeland</th><th>Ancient</th><th></th></tr></thead><tbody></tbody></table></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 5: TWO-CLADE MRCA & COMPARE -->
+      <section role="tabpanel" id="panel-compare" aria-labelledby="tab-compare" hidden>
+        <div class="panel-inner">
+          <div class="section-head">
+            <div>
+              <h2>Two-Clade Maternal MRCA &amp; Divergence Calculator</h2>
+              <p class="lead">
+                Enter any two mtDNA haplogroups (e.g. <code>H</code> + <code>U5</code>, <code>U5b1d1a5</code> + <code>K</code>, or <code>L0</code> + <code>L3</code>) to compute their deepest shared maternal ancestor, split date, parallel paths, and shared ancient burials.
+              </p>
+            </div>
+          </div>
+          <div id="mrca-root"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          <strong>World mtDNA Atlas</strong> &middot; <span id="ftr-ver">Mitotree</span> (<span id="ftr-date"></span>) &middot; Aggregate public data only — zero PII (EU GDPR-clean).
+          <br /><a href="./clade/">A–Z Haplogroup Directory</a> &middot; <a href="./poster.html" target="_blank" rel="noopener">1-Page Poster</a> &middot; <a href="https://davrock.github.io/ydna-world-atlas/" target="_blank" rel="noopener">World Y-DNA Atlas &nearr;</a>
+        </div>
+        <button type="button" class="btn-secondary" id="cite-atlas-btn">Cite Atlas</button>
+      </div>
+    </footer>
+
+    <div id="tooltip" class="tooltip" hidden></div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
