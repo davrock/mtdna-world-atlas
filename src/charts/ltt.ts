@@ -120,24 +120,61 @@ export function initLttModule(
   const smoothSel = document.getElementById('ltt-smooth-select') as HTMLSelectElement | null;
 
   if (actStrip) {
+    const btnPrev = document.getElementById('story-prev-btn') as HTMLButtonElement | null;
+    const btnPlay = document.getElementById('story-play-btn') as HTMLButtonElement | null;
+    const btnNext = document.getElementById('story-next-btn') as HTMLButtonElement | null;
+    const btnClear = document.getElementById('story-clear-btn') as HTMLButtonElement | null;
+    let storyTimer: number | null = null;
+
+    const selectAct = (idx: number | null) => {
+      activeAct = idx === null ? null : STORY_ACTS[(idx + STORY_ACTS.length) % STORY_ACTS.length];
+      actStrip.querySelectorAll('.act-pill').forEach((b) => b.classList.toggle('active', (b as HTMLElement).dataset.act === activeAct?.id));
+      if (btnClear) btnClear.hidden = !activeAct;
+      if (actCallout) {
+        if (activeAct) {
+          actCallout.hidden = false;
+          actCallout.innerHTML = `<strong style="color:${activeAct.accentColor};">${activeAct.num}: ${activeAct.headline}</strong><p style="margin:0.25rem 0 0;">${activeAct.narrative}</p>`;
+        } else {
+          actCallout.hidden = true;
+        }
+      }
+      render();
+    };
+    const stopStory = () => {
+      if (storyTimer !== null) { window.clearInterval(storyTimer); storyTimer = null; }
+      if (btnPlay) btnPlay.innerHTML = '&#9654; Play 5-Act Story';
+    };
+
     actStrip.innerHTML = STORY_ACTS.map(
       (a) => `<button type="button" class="act-pill" data-act="${a.id}"><span class="act-num">${a.num}</span><strong>${a.title}</strong><span class="act-range">${a.rangeLabel}</span></button>`,
     ).join('');
-    actStrip.querySelectorAll<HTMLButtonElement>('.act-pill').forEach((btn) => {
+    actStrip.querySelectorAll<HTMLButtonElement>('.act-pill').forEach((btn, idx) => {
       btn.addEventListener('click', () => {
-        const picked = STORY_ACTS.find((x) => x.id === btn.dataset.act) ?? null;
-        activeAct = activeAct?.id === picked?.id ? null : picked;
-        actStrip.querySelectorAll('.act-pill').forEach((b) => b.classList.toggle('active', (b as HTMLElement).dataset.act === activeAct?.id));
-        if (actCallout) {
-          if (activeAct) {
-            actCallout.hidden = false;
-            actCallout.innerHTML = `<strong style="color:${activeAct.accentColor};">${activeAct.num}: ${activeAct.headline}</strong><p style="margin:0.25rem 0 0;">${activeAct.narrative}</p>`;
-          } else {
-            actCallout.hidden = true;
-          }
-        }
-        render();
+        stopStory();
+        selectAct(activeAct?.id === STORY_ACTS[idx].id ? null : idx);
       });
+    });
+    btnPrev?.addEventListener('click', () => {
+      stopStory();
+      const cur = activeAct ? STORY_ACTS.findIndex((x) => x.id === activeAct!.id) : 0;
+      selectAct(cur - 1);
+    });
+    btnNext?.addEventListener('click', () => {
+      stopStory();
+      const cur = activeAct ? STORY_ACTS.findIndex((x) => x.id === activeAct!.id) : -1;
+      selectAct(cur + 1);
+    });
+    btnClear?.addEventListener('click', () => { stopStory(); selectAct(null); });
+    btnPlay?.addEventListener('click', () => {
+      if (storyTimer !== null) { stopStory(); return; }
+      let idx = activeAct ? STORY_ACTS.findIndex((x) => x.id === activeAct!.id) : 0;
+      selectAct(idx);
+      btnPlay.innerHTML = '&#9208; Pause';
+      storyTimer = window.setInterval(() => {
+        idx += 1;
+        if (idx >= STORY_ACTS.length) { stopStory(); return; }
+        selectAct(idx);
+      }, 3500);
     });
   }
 

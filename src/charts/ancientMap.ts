@@ -3,7 +3,8 @@ import { feature } from 'topojson-client';
 import countriesUrl from 'world-atlas/countries-50m.json?url';
 import type { AncientSample, AtlasData } from '../types';
 import { copyText } from '../utils/atlasTools';
-import { getAncientCitation } from '../utils/editorialAtlas';
+import { getAncientCitation, ISO_NUM_TO_COUNTRY } from '../utils/editorialAtlas';
+import { downloadCsv, exportSvgWithCitation } from '../utils/researchExport';
 import { esc } from '../utils/suite';
 import { fmtYear } from './ltt';
 
@@ -31,6 +32,30 @@ const VIEW_BOUNDS: Record<Exclude<MapView, 'world'>, [[number, number], [number,
   africa: [[-20, -38], [58, 38]],
 };
 
+const ERAS = [
+  { id: 'paleo', label: 'Paleolithic', range: '≤10k BCE', max: -10000, min: -60000 },
+  { id: 'meso', label: 'Mesolithic', range: '10k–6k BCE', max: -6000, min: -10000 },
+  { id: 'neo', label: 'Neolithic', range: '6k–3.5k BCE', max: -3500, min: -6000 },
+  { id: 'ba', label: 'Bronze Age', range: '3.5k–1.2k BCE', max: -1200, min: -3500 },
+  { id: 'ia', label: 'Iron Age', range: '1.2k–1 BCE', max: 0, min: -1200 },
+  { id: 'cl', label: 'Classical', range: '1–500 CE', max: 500, min: 0 },
+  { id: 'med', label: 'Medieval', range: '500–1600 CE', max: 1600, min: 500 },
+];
+
+const CULTURE_HORIZONS = [
+  { id: 'hg', label: 'Paleolithic / Mesolithic Hunters', era: '45k–6k BCE', test: (c: string) => /hunter|mesolithic|gravett|magdalen|epigravett|natuf|azil|kunda|narva|iron gates/i.test(c) },
+  { id: 'neo', label: 'Anatolian & European Neolithic', era: '8500–3500 BCE', test: (c: string) => /neolithic|lbk|linearband|cardial|funnelbeaker|trb|starcevo|vinca|cucuteni|chalcolithic/i.test(c) },
+  { id: 'steppe', label: 'Yamnaya / Steppe / Afanasievo', era: '4500–2000 BCE', test: (c: string) => /yamnaya|khvalynsk|afanasievo|catacomb|poltavka|srubnaya|sintashta|andronovo/i.test(c) },
+  { id: 'cw', label: 'Corded Ware / Battle Axe', era: '2900–2000 BCE', test: (c: string) => /corded ware|battle axe|single grave|fatyanovo/i.test(c) },
+  { id: 'beaker', label: 'Bell Beaker', era: '2800–1900 BCE', test: (c: string) => /bell beaker/i.test(c) },
+  { id: 'bronze_eu', label: 'Bronze Age Europe & Levant', era: '2400–1000 BCE', test: (c: string) => /bronze age|únětice|unetice|canaanite|minoan|mycenaean/i.test(c) },
+  { id: 'iron', label: 'Iron Age & Celtic / Scythian', era: '1000 BCE–100 CE', test: (c: string) => /iron age|hallstatt|la t[eè]ne|arras|scythian|sarmatian|etruscan|thracian/i.test(c) },
+  { id: 'roman', label: 'Roman / Classical / Imperial', era: '200 BCE–500 CE', test: (c: string) => /roman|hellenistic|punic|imperial|late antiquity/i.test(c) },
+  { id: 'mig', label: 'Migration / Langobard / Avar', era: '400–850 CE', test: (c: string) => /langobard|longobard|avar|hun|goth|anglo-saxon|merovingian|alamanni|slav/i.test(c) },
+  { id: 'viking', label: 'Viking Age', era: '750–1066 CE', test: (c: string) => /viking/i.test(c) },
+  { id: 'east_amer', label: 'East Asia, Siberia & Americas', era: '20k BCE–1500 CE', test: (c: string) => /jomon|yayoi|han|xiongnu|mongol|inca|maya|clovis|paleo-eskimo|thule|shang|zhou/i.test(c) },
+];
+
 export async function initAncientMapModule(
   data: AtlasData,
   showTip: (ev: MouseEvent, html: string) => void,
@@ -45,9 +70,15 @@ export async function initAncientMapModule(
   const countLabelEl = document.getElementById('anc-count-label')!;
   const playBtn = document.getElementById('anc-play-btn') as HTMLButtonElement;
   const sexSel = document.getElementById('anc-sex-filter') as HTMLSelectElement | null;
+  const modernChk = document.getElementById('anc-show-modern') as HTMLInputElement | null;
   const cultureInput = document.getElementById('anc-culture-filter') as HTMLInputElement | null;
   const legendEl = document.getElementById('anc-legend')!;
   const tableBody = document.querySelector('#anc-geo-table tbody')!;
+  const pendBody = document.querySelector('#anc-pend-table tbody');
+  const pendCountEl = document.getElementById('anc-pend-count');
+  const eraStrip = document.getElementById('anc-era-strip');
+  const cultureGrid = document.getElementById('anc-culture-grid');
+  const sitesStrip = document.getElementById('anc-sites-strip');
 
   const geocoded = data.ancient.geocoded;
   const minYear = Math.min(-45000, d3.min(geocoded, (a) => a.year_mean ?? -45000) ?? -45000);
@@ -58,10 +89,13 @@ export async function initAncientMapModule(
 
   let maxYear = maxYearAll;
   let sexFilter = 'ALL';
+  let showModern = false;
   let cultureQuery = '';
+  let activeCultureId: string | null = null;
   let selectedBucket: string | null = null;
   let highlightedCode: string | null = null;
   let playTimer: number | null = null;
+  let currentVisible: typeof jittered = [];
 
   const W = 900;
   const H = 440;
@@ -73,8 +107,35 @@ export async function initAncientMapModule(
   const svg = d3.select(container).append('svg').attr('viewBox', `0 0 ${W} ${H}`).style('width', '100%').style('height', 'auto').style('display', 'block');
   const gMap = svg.append('g');
   gMap.append('path').datum({ type: 'Sphere' }).attr('d', pathGen as never).attr('class', 'map-ocean').attr('fill', '#dbeafe');
-  gMap.selectAll('path.land').data(world.features).join('path').attr('d', pathGen as never).attr('class', 'land').attr('fill', '#f1f5f9').attr('stroke', '#cbd5e1').attr('stroke-width', 0.45);
+  const landPaths = gMap.selectAll<SVGPathElement, { id: string }>('path.land').data(world.features).join('path').attr('d', pathGen as never).attr('class', 'land').attr('fill', '#f1f5f9').attr('stroke', '#cbd5e1').attr('stroke-width', 0.45);
   const pinsLayer = gMap.append('g');
+
+  // Modern country prevalence lookup
+  const heatmapByCountryClade = new Map<string, number>();
+  for (const c of data.heatmap.cells) {
+    if (c.prevalence_pct !== null) heatmapByCountryClade.set(`${c.country}|${c.clade}`, c.prevalence_pct);
+  }
+  const bucketColorMap = new Map(data.ancient.buckets.map((b) => [b.key, b.color]));
+
+  function applyModernOverlay() {
+    if (!showModern) {
+      landPaths.style('fill', null).style('fill-opacity', null);
+      return;
+    }
+    const clade = selectedBucket || 'H';
+    const col = bucketColorMap.get(clade) || '#2563eb';
+    const vals = data.heatmap.countries.map((cn) => heatmapByCountryClade.get(`${cn}|${clade}`) ?? 0);
+    const maxV = Math.max(1, d3.max(vals) ?? 1);
+    landPaths
+      .style('fill', (d: unknown) => {
+        const cn = ISO_NUM_TO_COUNTRY[String((d as { id?: string | number }).id ?? '').padStart(3, '0')];
+        if (!cn) return null;
+        const v = heatmapByCountryClade.get(`${cn}|${clade}`);
+        if (!v || v <= 0) return null;
+        return d3.color(col)?.copy({ opacity: 0.14 + Math.min(1, v / maxV) * 0.62 }).formatRgb() ?? null;
+      })
+      .style('fill-opacity', null);
+  }
 
   // Golden-angle jitter so co-located burials remain clickable
   const seenPos = new Map<string, number>();
@@ -123,6 +184,91 @@ export async function initAncientMapModule(
   document.getElementById('anc-zoom-reset')?.addEventListener('click', () => setView('world'));
   document.querySelectorAll<HTMLButtonElement>('[data-map-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.mapView as MapView)));
 
+  // Era jump strip
+  if (eraStrip) {
+    eraStrip.innerHTML = ERAS.map((e) => {
+      const cnt = geocoded.filter((a) => a.year_mean !== null && a.year_mean > e.min && a.year_mean <= e.max).length;
+      return `<button type="button" class="anc-era-btn" data-era-max="${e.max}"><strong>${esc(e.label)}</strong><span>${esc(e.range)}</span><small>${cnt.toLocaleString()} burials</small></button>`;
+    }).join('');
+    eraStrip.querySelectorAll<HTMLButtonElement>('.anc-era-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        maxYear = Number(btn.dataset.eraMax);
+        sliderEl.value = String(maxYear);
+        eraStrip.querySelectorAll('.anc-era-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        update();
+      });
+    });
+  }
+
+  // Culture horizon buttons
+  if (cultureGrid) {
+    cultureGrid.innerHTML = CULTURE_HORIZONS.map((h) => {
+      const cnt = geocoded.filter((a) => h.test(`${a.culture || ''} ${a.time_period || ''}`)).length;
+      return `<button type="button" class="culture-btn" data-cid="${h.id}"><strong>${esc(h.label)}</strong><span>${esc(h.era)} &middot; ${cnt.toLocaleString()}</span></button>`;
+    }).join('');
+    cultureGrid.querySelectorAll<HTMLButtonElement>('.culture-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cid = btn.dataset.cid!;
+        activeCultureId = activeCultureId === cid ? null : cid;
+        cultureGrid.querySelectorAll('.culture-btn').forEach((b) => b.classList.toggle('active', (b as HTMLElement).dataset.cid === activeCultureId));
+        update();
+      });
+    });
+  }
+
+  // Multi-clade archaeological sites strip
+  if (sitesStrip) {
+    const bySite = new Map<string, { site: string; country: string; count: number; f: number; m: number; clades: Set<string> }>();
+    for (const a of geocoded) {
+      if (!a.site) continue;
+      const k = `${a.site}|${a.country || ''}`;
+      let entry = bySite.get(k);
+      if (!entry) {
+        entry = { site: a.site, country: a.country || '', count: 0, f: 0, m: 0, clades: new Set() };
+        bySite.set(k, entry);
+      }
+      entry.count += 1;
+      if (a.sex === 'F') entry.f += 1;
+      if (a.sex === 'M') entry.m += 1;
+      entry.clades.add(a.major_clade);
+    }
+    const topSites = Array.from(bySite.values())
+      .filter((s) => s.clades.size >= 3)
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 8);
+    sitesStrip.innerHTML = topSites
+      .map(
+        (s) => `<button type="button" class="site-card-btn" data-site="${esc(s.site)}"><strong>${esc(s.site)}</strong><span class="muted">${esc(s.country)}</span><span class="site-meta">${s.count} burials (♀${s.f} / ♂${s.m}) &middot; ${s.clades.size} clades</span></button>`,
+      )
+      .join('');
+    sitesStrip.querySelectorAll<HTMLButtonElement>('.site-card-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (cultureInput) {
+          cultureInput.value = b.dataset.site || '';
+          cultureQuery = cultureInput.value;
+          update();
+        }
+      });
+    });
+  }
+
+  // Pending coordinates table
+  if (pendBody) {
+    if (pendCountEl) pendCountEl.textContent = data.ancient.pending_coords.length.toLocaleString();
+    pendBody.innerHTML = data.ancient.pending_coords
+      .slice(0, 120)
+      .map(
+        (a) => `<tr class="clickable" data-code="${esc(a.code)}"><td><code>${esc(a.code)}</code></td><td>${a.sex === 'F' ? '♀' : a.sex === 'M' ? '♂' : '—'}</td><td>${fmtYear(a.year_mean)}</td><td><code>${esc(a.haplogroup)}</code></td><td>${esc(a.country || '—')}</td></tr>`,
+      )
+      .join('');
+    pendBody.querySelectorAll<HTMLTableRowElement>('tr').forEach((tr) => {
+      tr.addEventListener('click', () => {
+        const hit = byCodeLower.get((tr.dataset.code || '').toLowerCase());
+        if (hit) { showDetail(hit); onSelectSample?.(hit.code); }
+      });
+    });
+  }
+
   function renderLegend() {
     const present = new Set(geocoded.map((a) => a.major_clade));
     legendEl.innerHTML =
@@ -135,6 +281,7 @@ export async function initAncientMapModule(
       btn.addEventListener('click', () => {
         selectedBucket = btn.dataset.b === '__ALL__' ? null : btn.dataset.b!;
         renderLegend();
+        applyModernOverlay();
         update();
       });
     });
@@ -171,13 +318,16 @@ export async function initAncientMapModule(
 
   function update() {
     const q = cultureQuery.trim().toLowerCase();
+    const horizon = activeCultureId ? CULTURE_HORIZONS.find((h) => h.id === activeCultureId) : null;
     const visible = jittered.filter(
       (a) =>
         (a.year_mean === null || a.year_mean <= maxYear) &&
         (selectedBucket === null || a.major_clade === selectedBucket) &&
         (sexFilter === 'ALL' || a.sex === sexFilter) &&
-        (!q || `${a.name} ${a.code} ${a.site || ''} ${a.country || ''} ${a.culture || ''} ${a.haplogroup}`.toLowerCase().includes(q)),
+        (!horizon || horizon.test(`${a.culture || ''} ${a.time_period || ''}`)) &&
+        (!q || `${a.name} ${a.code} ${a.site || ''} ${a.country || ''} ${a.culture || ''} ${a.haplogroup} ${a.ydna || ''}`.toLowerCase().includes(q)),
     );
+    currentVisible = visible;
     yearLabelEl.textContent = fmtYear(maxYear);
     countLabelEl.textContent = `${visible.length.toLocaleString()} / ${jittered.length.toLocaleString()} shown`;
 
@@ -223,7 +373,24 @@ export async function initAncientMapModule(
 
   sliderEl.addEventListener('input', () => { maxYear = Number(sliderEl.value); update(); });
   sexSel?.addEventListener('change', () => { sexFilter = sexSel.value; update(); });
+  modernChk?.addEventListener('change', () => { showModern = modernChk.checked; applyModernOverlay(); });
   cultureInput?.addEventListener('input', () => { cultureQuery = cultureInput.value; update(); });
+
+  document.getElementById('export-anc-svg')?.addEventListener('click', () => {
+    const s = container.querySelector('svg') as SVGSVGElement | null;
+    if (s) void exportSvgWithCitation(s, 'mtdna-world-ancient-map', 'svg', `World mtDNA Atlas · Ancient Burials (up to ${fmtYear(maxYear)})`);
+  });
+  document.getElementById('export-anc-png')?.addEventListener('click', () => {
+    const s = container.querySelector('svg') as SVGSVGElement | null;
+    if (s) void exportSvgWithCitation(s, 'mtdna-world-ancient-map', 'png', `World mtDNA Atlas · Ancient Burials (up to ${fmtYear(maxYear)})`);
+  });
+  document.getElementById('export-anc-csv')?.addEventListener('click', () => {
+    downloadCsv(
+      'mtdna-world-ancient-visible.csv',
+      ['Code', 'Name', 'Sex', 'YearMean', 'mtDNA', 'PairedYDNA', 'Site', 'Country', 'Culture', 'Lat', 'Lon'],
+      currentVisible.map((a) => [a.code, a.name, a.sex || '', a.year_mean, a.haplogroup, a.ydna || '', a.site || '', a.country || '', a.culture || '', a.lat, a.lon]),
+    );
+  });
 
   playBtn.addEventListener('click', () => {
     if (playTimer !== null) {
@@ -260,6 +427,7 @@ export async function initAncientMapModule(
     filterBucket(bucket: string | null) {
       selectedBucket = bucket;
       renderLegend();
+      applyModernOverlay();
       update();
     },
   };

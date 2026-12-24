@@ -156,8 +156,57 @@ def main():
             (VERIFY_DIR / f"{name}.png").write_bytes(data)
             print(f"Captured {name}.png")
 
+        # Verify footer hits.sh badge & companion links
+        footer_chk = app.eval("""({
+          hitsImg: !!document.querySelector('footer img[src*="hits.sh/davrock.github.io/mtdna-world-atlas.svg"]'),
+          footerLinks: Array.from(document.querySelectorAll('footer a')).map(a => a.textContent.trim()).filter(Boolean),
+          companionCount: document.querySelectorAll('.companion-card').length,
+        })""")
+        print("FOOTER CHECK:", footer_chk)
+        assert footer_chk["hitsImg"], "Missing hits.sh visit counter badge!"
+        assert footer_chk["companionCount"] == 4, f"Expected 4 companion cards, got {footer_chk['companionCount']}"
+
+        # Verify interactive 5-Act Next button
+        app.eval("document.getElementById('tab-ltt').click(); document.getElementById('story-next-btn').click();")
+        time.sleep(0.25)
+        assert not app.eval("document.getElementById('story-act-callout').hidden"), "5-Act callout did not open!"
+
+        # Verify Mutation Lookup T742C + scatter chart
+        app.eval("document.getElementById('tab-phylo').click();")
+        time.sleep(0.35)
+        app.eval("(() => { const i = document.getElementById('variant-search-input'); i.value = 'T742C'; i.dispatchEvent(new Event('input', {bubbles:true})); })()")
+        time.sleep(0.25)
+        var_text = app.eval("document.getElementById('variant-search-results').innerText") or ""
+        assert "U5b1d1a" in var_text, f"T742C lookup failed: {var_text}"
+        assert app.eval("document.querySelectorAll('#phylo-scatter circle').length > 50"), "Scatter plot empty!"
+        app.eval("document.querySelector('#variant-search-input').scrollIntoView({block:'center'})")
+        time.sleep(0.25)
+        (VERIFY_DIR / "02b-phylo-variants.png").write_bytes(base64.b64decode(app.send("Page.captureScreenshot", {"format": "png"})["data"]))
+
+        # Verify Ancient Era Jump + Modern Hotspot Overlay
+        app.eval("document.getElementById('tab-ancient').click();")
+        time.sleep(0.6)
+        app.eval("document.getElementById('anc-show-modern').click(); document.querySelector('.anc-era-btn[data-era-max=\"-3500\"]').click();")
+        time.sleep(0.35)
+        app.eval("document.querySelector('#anc-era-strip').scrollIntoView({block:'start'})")
+        time.sleep(0.25)
+        (VERIFY_DIR / "03b-ancient-hotspots.png").write_bytes(base64.b64decode(app.send("Page.captureScreenshot", {"format": "png"})["data"]))
+
+        # Verify Bias Chart on Global tab
+        app.eval("document.getElementById('tab-global').click();")
+        time.sleep(0.35)
+        assert app.eval("document.querySelectorAll('#world-bias-chart svg rect').length >= 20"), "Bias chart empty!"
+        app.eval("document.querySelector('#world-bias-chart').scrollIntoView({block:'center'})")
+        time.sleep(0.25)
+        (VERIFY_DIR / "04b-global-bias.png").write_bytes(base64.b64decode(app.send("Page.captureScreenshot", {"format": "png"})["data"]))
+
+        # Capture footer + companion cards on Compare tab
+        app.eval("document.getElementById('tab-compare').click(); window.scrollTo(0, document.body.scrollHeight);")
+        time.sleep(0.35)
+        (VERIFY_DIR / "05b-compare-footer.png").write_bytes(base64.b64decode(app.send("Page.captureScreenshot", {"format": "png"})["data"]))
+
         # Dusk screenshot on phylo
-        app.eval("document.documentElement.setAttribute('data-theme','dusk'); document.getElementById('tab-phylo').click();")
+        app.eval("window.scrollTo(0, 0); document.documentElement.setAttribute('data-theme','dusk'); document.getElementById('tab-phylo').click();")
         time.sleep(0.35)
         (VERIFY_DIR / "06-phylo-dusk.png").write_bytes(base64.b64decode(app.send("Page.captureScreenshot", {"format": "png"})["data"]))
 

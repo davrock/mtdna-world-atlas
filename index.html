@@ -160,12 +160,27 @@
                 <button type="button" id="ltt-mode-share" class="seg-btn">Stacked Share %</button>
               </div>
               <button type="button" class="btn-secondary" id="export-ltt-svg">SVG</button>
+              <button type="button" class="btn-secondary" id="export-ltt-png">PNG</button>
               <button type="button" class="btn-secondary" id="export-ltt-json">JSON</button>
             </div>
           </div>
 
-          <div class="story-acts-strip" id="story-acts-strip"></div>
-          <div class="method-banner" id="story-act-callout" hidden></div>
+          <div class="story-shell">
+            <div class="story-shell-head">
+              <div>
+                <h3>Five Acts of Human mtDNA: Refugia &rarr; Recovery &rarr; Neolithic &rarr; Bronze Age &rarr; History</h3>
+                <span class="muted" style="font-size:0.8rem;">Click any act to spotlight that epoch on the timeline, or play the guided walkthrough</span>
+              </div>
+              <div class="story-nav-controls">
+                <button type="button" class="btn-secondary" id="story-prev-btn" style="padding:0.35rem 0.65rem;font-size:0.78rem;">&larr; Prev</button>
+                <button type="button" class="btn-primary" id="story-play-btn" style="padding:0.35rem 0.75rem;font-size:0.78rem;">&#9654; Play 5-Act Story</button>
+                <button type="button" class="btn-secondary" id="story-next-btn" style="padding:0.35rem 0.65rem;font-size:0.78rem;">Next &rarr;</button>
+                <button type="button" class="btn-ghost" id="story-clear-btn" style="padding:0.35rem 0.6rem;font-size:0.78rem;" hidden>Show Full Timeline</button>
+              </div>
+            </div>
+            <div class="story-acts-strip" id="story-acts-strip"></div>
+            <div class="method-banner" id="story-act-callout" hidden></div>
+          </div>
 
           <div class="card">
             <div class="card-head-row">
@@ -215,6 +230,8 @@
                 <button type="button" id="phylo-color-era" class="seg-btn">Era</button>
                 <button type="button" id="phylo-color-bottleneck" class="seg-btn">Bottleneck</button>
               </div>
+              <button type="button" class="btn-secondary" id="export-sunburst-svg">SVG</button>
+              <button type="button" class="btn-secondary" id="export-sunburst-png">PNG</button>
             </div>
           </div>
           <div id="phylo-quick-zoom" class="suite-tries" style="margin-bottom:0.65rem;"></div>
@@ -225,12 +242,33 @@
             <div class="card" style="display:flex;align-items:center;justify-content:center;">
               <div id="phylo-sunburst" style="width:100%;display:flex;justify-content:center;"></div>
             </div>
-            <div class="card" id="phylo-detail"></div>
+            <div class="side-stack">
+              <div class="card" id="phylo-detail"></div>
+              <div class="card">
+                <h3>Bottleneck Span vs. Clade Size (Log Scale)</h3>
+                <p class="small-note">Click any dot to zoom the sunburst. Deep African &amp; Eurasian sleepers sit far to the right.</p>
+                <div id="phylo-scatter" class="chart-box"></div>
+              </div>
+            </div>
           </div>
 
           <div class="card" style="margin-top:1rem;">
-            <h3>Defining Mutation Stability: Coding Region vs. HVR Control Region</h3>
+            <div class="card-head-row">
+              <h3>Defining Mutation Stability: Coding Region vs. HVR Control Region</h3>
+              <span class="badge-neutral">Live mutation checker</span>
+            </div>
             <div id="variant-stability-wrap"></div>
+            <div class="variant-checker" style="margin-top:0.85rem;padding-top:0.85rem;border-top:1px solid var(--border);">
+              <label for="variant-search-input" class="small-note" style="font-weight:700;display:block;margin-bottom:0.35rem;">Mutation Stability Lookup &amp; HVR1 Trap Checker</label>
+              <div class="controls-inline" style="flex-wrap:wrap;gap:0.45rem;">
+                <input type="search" id="variant-search-input" class="text-input" placeholder="e.g. T742C, C12123T, C16519T, A12308G&hellip;" style="flex:1 1 240px;max-width:340px;" />
+                <button type="button" class="example-chip var-try" data-var="T742C">T742C (U5b1d1a)</button>
+                <button type="button" class="example-chip var-try" data-var="C12123T">C12123T (U5b1d1a5)</button>
+                <button type="button" class="example-chip var-try" data-var="C16519T">C16519T (Fast!)</button>
+                <button type="button" class="example-chip var-try" data-var="C16270T">C16270T (U5)</button>
+              </div>
+              <div id="variant-search-results" style="margin-top:0.55rem;"></div>
+            </div>
           </div>
 
           <div class="grid-2" style="margin-top:1rem;">
@@ -268,7 +306,7 @@
           <div class="card" style="margin-bottom:0.85rem;">
             <div class="controls-inline" style="justify-content:space-between;flex-wrap:wrap;gap:0.75rem;">
               <button type="button" class="btn-primary" id="anc-play-btn">&#9654; Play Timeline</button>
-              <input type="range" id="anc-slider" style="flex:1 1 220px;" aria-label="Maximum ancient sample date" />
+              <input type="range" id="anc-slider" style="flex:1 1 200px;" aria-label="Maximum ancient sample date" />
               <strong id="anc-year-label">1700 CE</strong>
               <span class="badge-neutral" id="anc-count-label"></span>
               <select id="anc-sex-filter" aria-label="Filter by biological sex">
@@ -276,14 +314,33 @@
                 <option value="F">Female (♀) only</option>
                 <option value="M">Male (♂) only</option>
               </select>
-              <input type="search" id="anc-culture-filter" placeholder="Filter site, country, culture..." style="min-width:190px;" />
+              <label class="toggle-chip" title="Shade countries by modern normalized prevalence of the selected mtDNA haplogroup">
+                <input type="checkbox" id="anc-show-modern" />
+                <span>Modern hotspots</span>
+              </label>
+              <input type="search" id="anc-culture-filter" placeholder="Filter site, country, culture..." style="min-width:170px;" />
               <div class="zoom-btns">
                 <button type="button" class="btn-secondary" id="anc-zoom-in" title="Zoom in">+</button>
                 <button type="button" class="btn-secondary" id="anc-zoom-out" title="Zoom out">&minus;</button>
                 <button type="button" class="btn-secondary" id="anc-zoom-reset" title="Reset view">&#10226;</button>
               </div>
+              <button type="button" class="btn-secondary" id="export-anc-svg">SVG</button>
+              <button type="button" class="btn-secondary" id="export-anc-png">PNG</button>
+              <button type="button" class="btn-secondary" id="export-anc-csv">CSV</button>
             </div>
           </div>
+
+          <div class="anc-era-strip" id="anc-era-strip" aria-label="Jump to archaeological era"></div>
+
+          <details class="culture-disclosure" style="margin-bottom:0.75rem;">
+            <summary class="culture-summary">
+              <span><strong>Filter by Archaeological Culture Horizon</strong> &middot; 11 horizons from Paleolithic Hunters &rarr; Neolithic &rarr; Steppe &rarr; Vikings</span>
+              <span class="overview-toggle-hint">Expand &darr;</span>
+            </summary>
+            <div class="culture-disclosure-body">
+              <div id="anc-culture-grid" class="culture-grid"></div>
+            </div>
+          </details>
 
           <div class="pill-row" id="anc-legend" style="margin-bottom:0.75rem;"></div>
 
@@ -295,8 +352,22 @@
           </div>
 
           <div class="card" style="margin-top:1rem;">
-            <h3>Visible Ancient Burials (First 80 Shown)</h3>
-            <div class="table-scroll"><table class="data-table" id="anc-geo-table"><thead><tr><th>Burial</th><th>Sex</th><th>Date</th><th>mtDNA</th><th>Site / Country</th><th>Paired Y-DNA</th></tr></thead><tbody></tbody></table></div>
+            <div class="card-head-row">
+              <h3>Top Multi-Clade Archaeological Sites</h3>
+              <span class="badge-neutral">Click any site to filter burials</span>
+            </div>
+            <div id="anc-sites-strip" class="anc-sites-grid"></div>
+          </div>
+
+          <div class="grid-2" style="margin-top:1rem;">
+            <div class="card">
+              <h3>Visible Ancient Burials (First 80 Shown)</h3>
+              <div class="table-scroll"><table class="data-table" id="anc-geo-table"><thead><tr><th>Burial</th><th>Sex</th><th>Date</th><th>mtDNA</th><th>Site / Country</th><th>Paired Y-DNA</th></tr></thead><tbody></tbody></table></div>
+            </div>
+            <div class="card">
+              <h3>Awaiting Published Coordinates (<span id="anc-pend-count">0</span>)</h3>
+              <div class="table-scroll"><table class="data-table" id="anc-pend-table"><thead><tr><th>Code</th><th>Sex</th><th>Date</th><th>mtDNA</th><th>Country</th></tr></thead><tbody></tbody></table></div>
+            </div>
           </div>
         </div>
       </section>
@@ -318,6 +389,8 @@
                 <button type="button" id="mode-raw" class="seg-btn">Raw Kits</button>
               </div>
               <button type="button" class="btn-secondary" id="export-geo-csv">CSV</button>
+              <button type="button" class="btn-secondary" id="export-geo-png">PNG</button>
+              <button type="button" class="btn-secondary" id="export-geo-json">JSON</button>
             </div>
           </div>
 
@@ -325,6 +398,15 @@
             <h3>28-Country &times; 12-Haplogroup Prevalence Heatmap</h3>
             <p class="small-note">Click any cell or column header to inspect that haplogroup below.</p>
             <div class="table-scroll" id="world-heatmap-wrap"></div>
+          </div>
+
+          <div class="card" style="margin-top:1rem;">
+            <div class="card-head-row">
+              <h3>Testing Bias vs. Population Weighting: FTDNA Kits vs. Est. Living Carriers</h3>
+              <span class="badge-neutral">Full national populations (non-diaspora)</span>
+            </div>
+            <div id="world-bias-chart" class="chart-box"></div>
+            <p class="footnote">Normalized across the 10 mutually exclusive macro-haplogroups above (root <code>L</code> excluded to avoid double-counting) in non-diaspora modeled countries (excludes US, Canada, Brazil &amp; Australia). Notice how European <code>H</code> drops sharply under population weighting while Asian lineages (<code>M</code>, <code>D</code>, <code>A</code>) surge.</p>
           </div>
 
           <div class="card" style="margin-top:1rem;">
@@ -360,17 +442,81 @@
             </div>
           </div>
           <div id="mrca-root"></div>
+
+          <div class="card" style="margin-top:1rem;">
+            <h3>Companion Atlases &amp; mtDNA Research Tools</h3>
+            <div class="companion-grid">
+              <div class="companion-card">
+                <div><h4>World Y-DNA Atlas (Tier 1)</h4><p>Compare maternal continuity against 235,000 years of paternal bottlenecks across 731,446 SNP-tested men and 5,715 geocoded ancient genomes.</p></div>
+                <a class="btn-primary" href="https://davrock.github.io/ydna-world-atlas/" target="_blank" rel="noopener">Open World Y-DNA &nearr;</a>
+              </div>
+              <div class="companion-card">
+                <div><h4>Ireland Y-DNA Atlas</h4><p>Contrast ~81% Irish Y-DNA <code>R-M269</code> against Ireland’s balanced maternal mosaic (<code>H</code> 43%, <code>U5</code> 9.8%, <code>K</code>, <code>J</code>, <code>T</code>, <code>V</code>, <code>I</code>).</p></div>
+                <a class="btn-secondary" href="https://davrock.github.io/ireland-ydna-atlas/" target="_blank" rel="noopener">Open Ireland Y-DNA &nearr;</a>
+              </div>
+              <div class="companion-card">
+                <div><h4>FTDNA Discover Mitotree &amp; Million Mito</h4><p>Explore live Mitotree updates, coding-region placements, and community haplogroup projects (including <code>U5 mtDNA</code>).</p></div>
+                <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+                  <a class="btn-secondary" href="https://discover.familytreedna.com/mtdna/L/story" target="_blank" rel="noopener">Discover Mitotree &nearr;</a>
+                  <a class="btn-ghost" href="https://www.familytreedna.com/mtdna-million-mito-project" target="_blank" rel="noopener">Million Mito &nearr;</a>
+                </div>
+              </div>
+              <div class="companion-card">
+                <div><h4>YFull MTree &amp; HaploGrep 3</h4><p>Cross-check clades on YFull’s independent maternal tree or classify raw FASTA/VCF mitochondrial sequences free in the browser.</p></div>
+                <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+                  <a class="btn-secondary" href="https://www.yfull.com/mtree/" target="_blank" rel="noopener">YFull MTree &nearr;</a>
+                  <a class="btn-ghost" href="https://haplogrep.i-med.ac.at/" target="_blank" rel="noopener">HaploGrep 3 &nearr;</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="method-banner">
+            <strong>Data Provenance &amp; EU GDPR Privacy Guarantee:</strong> Built exclusively from public aggregate FTDNA Discover Mitotree JSONs (<code>discover.familytreedna.com</code>) and published ancient genomes. Zero member kit IDs, zero living-person surnames, zero private project data.
+          </div>
         </div>
       </section>
     </main>
 
     <footer class="site-footer">
       <div class="container footer-inner">
-        <div>
-          <strong>World mtDNA Atlas</strong> &middot; <span id="ftr-ver">Mitotree</span> (<span id="ftr-date"></span>) &middot; Aggregate public data only — zero PII (EU GDPR-clean).
-          <br /><a href="./clade/">A–Z Haplogroup Directory</a> &middot; <a href="./poster.html" target="_blank" rel="noopener">1-Page Poster</a> &middot; <a href="https://davrock.github.io/ydna-world-atlas/" target="_blank" rel="noopener">World Y-DNA Atlas &nearr;</a>
+        <p>
+          <strong>Independent Community Visualization:</strong> Not affiliated with or endorsed by FamilyTreeDNA / Gene by Gene, Ltd.
+          Aggregate haplotree metrics &amp; age estimates credited to
+          <a href="https://discover.familytreedna.com/mtdna/L/story" target="_blank" rel="noopener">FTDNA Discover Mitotree</a>
+          (<span id="ftr-ver">Mitotree</span>, snapshot <span id="ftr-date">—</span>); ancient DNA records originate from published academic studies.
+          Zero living-person PII (EU GDPR-clean). Any removal or modification request from FamilyTreeDNA will be honored immediately.
+        </p>
+        <div class="footer-right">
+          <a href="./clade/">Browse A–Z</a>
+          <span>&middot;</span>
+          <a href="https://davrock.github.io/ydna-world-atlas/">World Y-DNA</a>
+          <span>&middot;</span>
+          <a href="https://davrock.github.io/ireland-ydna-atlas/">Ireland Y-DNA</a>
+          <span>&middot;</span>
+          <a href="https://davrock.github.io/r1b-macro-atlas/">Macro R1b</a>
+          <span>&middot;</span>
+          <a href="https://davrock.github.io/r-s1194-atlas/">R-S1194</a>
+          <span>&middot;</span>
+          <a href="https://www.yfull.com/mtree/" target="_blank" rel="noopener">YFull MTree</a>
+          <span>&middot;</span>
+          <a href="https://www.familytreedna.com/mtdna-million-mito-project" target="_blank" rel="noopener">Million Mito</a>
+          <span>&middot;</span>
+          <a href="https://rockettgenealogy.ie/" target="_blank" rel="noopener">Rockett Genealogy</a>
+          <a
+            class="hits-badge"
+            href="https://hits.sh/davrock.github.io/mtdna-world-atlas/"
+            target="_blank"
+            rel="noopener"
+            title="View daily page visit stats"
+          >
+            <img
+              src="https://hits.sh/davrock.github.io/mtdna-world-atlas.svg?style=flat-square&amp;label=Visits&amp;color=7c3aed&amp;labelColor=0f172a"
+              alt="Page visits counter"
+              height="20"
+            />
+          </a>
         </div>
-        <button type="button" class="btn-secondary" id="cite-atlas-btn">Cite Atlas</button>
       </div>
     </footer>
 

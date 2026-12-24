@@ -297,6 +297,94 @@ export function initPhyloExplorerModule(
     }
   }
 
+  function renderScatter() {
+    const el = document.getElementById('phylo-scatter');
+    if (!el) return;
+    el.innerHTML = '';
+    const pts = nodes.filter((n) => n.bottleneck_yrs !== null && n.bottleneck_yrs >= 200 && n.testers >= 20 && n.parent !== null);
+    if (!pts.length) return;
+    const W = Math.max(300, el.clientWidth || 440);
+    const H = 225;
+    const m = { top: 14, right: 20, bottom: 34, left: 50 };
+    const x = d3.scaleLinear().domain([0, (d3.max(pts, (d) => d.bottleneck_yrs ?? 0) || 10000) * 1.06]).nice().range([m.left, W - m.right]);
+    const y = d3.scaleLog().domain([Math.max(10, (d3.min(pts, (d) => d.testers) || 10) * 0.6), (d3.max(pts, (d) => d.testers) || 100000) * 1.6]).range([H - m.bottom, m.top]);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).style('width', '100%').style('height', 'auto');
+
+    svg.append('g').attr('transform', `translate(0,${H - m.bottom})`).call(d3.axisBottom(x).ticks(5).tickFormat((d) => `${Math.round(Number(d) / 1000)}k`)).call((g) => g.selectAll('text').attr('fill', 'var(--muted, #64748b)').attr('font-size', 10));
+    svg.append('g').attr('transform', `translate(${m.left},0)`).call(d3.axisLeft(y).ticks(4, '~s')).call((g) => g.selectAll('text').attr('fill', 'var(--muted, #64748b)').attr('font-size', 10));
+    svg.append('text').attr('x', (m.left + W - m.right) / 2).attr('y', H - 4).attr('text-anchor', 'middle').attr('font-size', 10).attr('fill', 'var(--muted, #64748b)').text('Bottleneck span (years)');
+
+    svg.selectAll('circle.sc')
+      .data(pts)
+      .join('circle')
+      .attr('cx', (d) => x(d.bottleneck_yrs ?? 0))
+      .attr('cy', (d) => y(d.testers))
+      .attr('r', (d) => (d.clade === focusNode.data.clade ? 6.2 : 3.8))
+      .attr('fill', (d) => d.color)
+      .attr('fill-opacity', 0.8)
+      .attr('stroke', (d) => (d.clade === focusNode.data.clade ? 'var(--ink)' : 'var(--surface)'))
+      .attr('stroke-width', (d) => (d.clade === focusNode.data.clade ? 1.8 : 0.7))
+      .style('cursor', 'pointer')
+      .on('mousemove', (ev, d) => {
+        showTip(ev, `<strong><code>${esc(d.clade)}</code></strong><br/>Bottleneck: <b>${(d.bottleneck_yrs ?? 0).toLocaleString()} yrs</b><br/>Testers: <b>${d.testers.toLocaleString()}</b><br/>${fmtYear(d.formed_mean)} &rarr; ${fmtYear(d.tmrca_mean)}`);
+      })
+      .on('mouseleave', hideTip)
+      .on('click', (_, d) => zoomToClade(d.clade));
+
+    const labelSet = new Set(['L1b', 'L2c', 'A', 'U7', 'U8a', 'L0d', 'U5b1d1a5', 'H']);
+    svg.selectAll('text.slbl')
+      .data(pts.filter((p) => labelSet.has(p.clade)))
+      .join('text')
+      .attr('x', (d) => Math.min(W - m.right - 2, x(d.bottleneck_yrs ?? 0) + 6))
+      .attr('y', (d) => y(d.testers) + 3)
+      .attr('font-size', 9.5)
+      .attr('font-weight', 700)
+      .attr('fill', 'var(--ink)')
+      .style('pointer-events', 'none')
+      .text((d) => d.clade);
+  }
+
+  function initVariantChecker() {
+    const input = document.getElementById('variant-search-input') as HTMLInputElement | null;
+    const out = document.getElementById('variant-search-results');
+    if (!input || !out) return;
+
+    const index: { variant: string; region: string; rate: string; weight: number | null; clade: string; testers: number }[] = [];
+    for (const n of nodes) {
+      for (const v of n.own_variants) {
+        index.push({ variant: v.name, region: v.region, rate: v.rate_class, weight: v.weight, clade: n.clade, testers: n.testers });
+      }
+    }
+
+    const renderMatches = (raw: string) => {
+      const q = raw.trim().toLowerCase();
+      if (!q) { out.innerHTML = ''; return; }
+      const hits = index.filter((x) => x.variant.toLowerCase().includes(q) || x.clade.toLowerCase() === q).slice(0, 12);
+      if (!hits.length) {
+        out.innerHTML = `<p class="small-note">No defining mutation matching <code>${esc(raw)}</code> found in the 265 loaded clades.</p>`;
+        return;
+      }
+      out.innerHTML = hits
+        .map((h) => {
+          const isFast = h.rate.toLowerCase() === 'fast';
+          const badge = isFast ? '<span class="badge-warn">Fast / recurrent trap!</span>' : `<span class="badge-neutral" style="border-color:${rateColor(h.rate)};color:${rateColor(h.rate)};">${esc(h.rate)}</span>`;
+          return `<div class="var-hit-row"><button type="button" class="crumb-btn" data-zoom-var="${esc(h.clade)}"><code>${esc(h.clade)}</code></button> &middot; <code>${esc(h.variant)}</code> <span class="muted">(${esc(h.region)}${h.weight !== null ? `, wt ${h.weight}` : ''})</span> ${badge} <span class="muted">${h.testers.toLocaleString()} kits</span></div>`;
+        })
+        .join('');
+      out.querySelectorAll<HTMLButtonElement>('[data-zoom-var]').forEach((b) => {
+        b.addEventListener('click', () => zoomToClade(b.dataset.zoomVar!));
+      });
+    };
+
+    input.addEventListener('input', () => renderMatches(input.value));
+    document.querySelectorAll<HTMLButtonElement>('.var-try').forEach((b) => {
+      b.addEventListener('click', () => {
+        input.value = b.dataset.var || '';
+        renderMatches(input.value);
+      });
+    });
+  }
+
   function zoomToClade(clade: string) {
     const hit = partByClade.get(clade);
     if (!hit) return;
@@ -304,6 +392,7 @@ export function initPhyloExplorerModule(
     renderBreadcrumb();
     renderSunburst();
     renderDetail(hit.data);
+    renderScatter();
   }
 
   function setColor(c: ColorMode) {
@@ -323,8 +412,10 @@ export function initPhyloExplorerModule(
   renderBreadcrumb();
   renderSunburst();
   renderDetail(focusNode.data);
+  renderScatter();
   renderVariantStability();
+  initVariantChecker();
   renderTables();
 
-  return { zoomToClade, render: () => renderSunburst() };
+  return { zoomToClade, render: () => { renderSunburst(); renderScatter(); } };
 }

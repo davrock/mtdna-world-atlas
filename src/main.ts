@@ -317,12 +317,31 @@ async function boot() {
       data.heatmap.cells.map((c) => [c.country, c.clade, c.count, c.denominator, c.prevalence_pct, c.est_living_carriers]),
     );
   });
+  document.getElementById('export-geo-png')?.addEventListener('click', () => {
+    const svg = document.querySelector('#geo-bar-chart svg') as SVGSVGElement | null;
+    if (svg) void exportSvgWithCitation(svg, 'mtdna-world-homelands', 'png', `World mtDNA Atlas · ${data.meta.tree_name}`);
+  });
+  document.getElementById('export-geo-json')?.addEventListener('click', () => {
+    downloadJson('mtdna-world-homelands.json', { atlas: 'mtdna-world-atlas', tree_name: data.meta.tree_name, generated_at_utc: data.meta.generated_at_utc }, { heatmap: data.heatmap, major_clades: data.major_clades });
+  });
   document.getElementById('export-ltt-json')?.addEventListener('click', () => {
     downloadJson('mtdna-world-ltt.json', { atlas: 'mtdna-world-atlas', tree_name: data.meta.tree_name, generated_at_utc: data.meta.generated_at_utc }, data.ltt);
   });
   document.getElementById('export-ltt-svg')?.addEventListener('click', () => {
     const svg = document.querySelector('#ltt-chart svg') as SVGSVGElement | null;
     if (svg) void exportSvgWithCitation(svg, 'mtdna-world-ltt', 'svg', `World mtDNA Atlas · ${data.meta.tree_name}`);
+  });
+  document.getElementById('export-ltt-png')?.addEventListener('click', () => {
+    const svg = document.querySelector('#ltt-chart svg') as SVGSVGElement | null;
+    if (svg) void exportSvgWithCitation(svg, 'mtdna-world-ltt', 'png', `World mtDNA Atlas · ${data.meta.tree_name}`);
+  });
+  document.getElementById('export-sunburst-svg')?.addEventListener('click', () => {
+    const svg = document.querySelector('#phylo-sunburst svg') as SVGSVGElement | null;
+    if (svg) void exportSvgWithCitation(svg, 'mtdna-world-sunburst', 'svg', `World mtDNA Atlas · Mitotree Sunburst`);
+  });
+  document.getElementById('export-sunburst-png')?.addEventListener('click', () => {
+    const svg = document.querySelector('#phylo-sunburst svg') as SVGSVGElement | null;
+    if (svg) void exportSvgWithCitation(svg, 'mtdna-world-sunburst', 'png', `World mtDNA Atlas · Mitotree Sunburst`);
   });
 
   const lookup = createLookup(data, {
