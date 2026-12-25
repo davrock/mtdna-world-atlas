@@ -120,7 +120,7 @@ for (const c of data.lookup.clades) {
 <header>
   <div class="hdr-row">
     <div>
-      <div><a href="../../">&larr; World mtDNA Atlas</a> &middot; <a href="../">A–Z Directory</a> &middot; <a href="https://davrock.github.io/ydna-world-atlas/">Y-DNA Suite &nearr;</a></div>
+      <div><a href="../../">&larr; World mtDNA Atlas</a> &middot; <a href="https://davrock.github.io/ireland-mtdna-atlas/">Ireland mtDNA</a> &middot; <a href="../">A–Z Directory</a> &middot; <a href="https://davrock.github.io/ydna-world-atlas/">Y-DNA Suite &nearr;</a></div>
       <h1>mtDNA Haplogroup ${esc(c.clade)}</h1>
       <p style="margin:0;color:#cbd5e1;">${esc(featured?.region_tag || `Within ${featured?.label || 'Mitotree L'}`)}</p>
     </div>
@@ -178,7 +178,7 @@ const dirHtml = `<!doctype html>
 <header>
   <div class="hdr-row">
     <div>
-      <div><a href="../">&larr; World mtDNA Atlas</a> &middot; <a href="../poster.html">1-Page Poster</a> &middot; <a href="https://davrock.github.io/ydna-world-atlas/">Y-DNA Suite &nearr;</a></div>
+      <div><a href="../">&larr; World mtDNA Atlas</a> &middot; <a href="https://davrock.github.io/ireland-mtdna-atlas/">Ireland mtDNA</a> &middot; <a href="../poster.html">1-Page Poster</a> &middot; <a href="https://davrock.github.io/ydna-world-atlas/">Y-DNA Suite &nearr;</a></div>
       <h1>mtDNA Haplogroup Directory (${indexItems.length})</h1>
     </div>
     <button type="button" class="theme-btn" id="dusk-btn">&#9680; Dusk</button>
