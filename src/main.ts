@@ -100,7 +100,7 @@ function hydrateOverview(data: AtlasData, onJumpClade: (clade: string) => void) 
   }
 
   const grid = document.getElementById('overview-branches');
-  const cards = ['H', 'U5', 'K', 'J', 'T', 'V', 'I', 'W', 'X', 'D', 'A', 'L0', 'U5b1d1a5'];
+  const cards = ['H', 'U5', 'K', 'J', 'T', 'V', 'I', 'W', 'X', 'D', 'A', 'L0'];
   if (grid) {
     grid.innerHTML = cards
       .map((k) => mcMap.get(k))
@@ -219,8 +219,8 @@ function createLookup(
     testersOf: (c) => c.testers,
     model,
     scope: 'Covers the global Mitotree backbone rooted at L.',
-    examples: ['H', 'U5', 'K', 'J', 'L0', 'U5b1d1a5'],
-    surprise: ['U5b1d1a5', 'U5b1', 'H1', 'K', 'V', 'L0', 'D', 'X', 'T', 'I', 'W'],
+    examples: ['H', 'U5', 'K', 'J', 'L0', 'U5a1'],
+    surprise: ['U5a1', 'U5b1', 'H1', 'K', 'V', 'L0', 'D', 'X', 'T', 'I', 'W'],
     getBurials: () => [...data.ancient.geocoded, ...data.ancient.pending_coords],
     getCountries: () => countries,
     getVariants: () => variants,
@@ -377,7 +377,7 @@ async function boot() {
       { a: 'U5a', b: 'U5b', label: 'U5a vs U5b' },
       { a: 'L0', b: 'L3', label: 'L0 vs L3' },
       { a: 'M', b: 'N', label: 'M vs N' },
-      { a: 'U5b1d1a5', b: 'K', label: 'U5b1d1a5 vs K' },
+      { a: 'K', b: 'U5', label: 'K vs U5' },
     ],
     getClades: () =>
       data.lookup.clades.map((c) => ({

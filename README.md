@@ -11,7 +11,7 @@ An open, aggregate, **EU GDPR-clean** global atlas of human mitochondrial DNA (m
 2. **Zoomable Mitotree Sunburst & Mutation Stability:** Interactive sunburst of loaded Mitotree clades with **Defining Mutations** color-coded by mitochondrial region (`Coding`, `HVR1`, `HVR2`) and mutation rate class (`Slow`, `Medium`, `Fast`), exposing the **HVR1 fast-mutation trap**.
 3. **Global Ancient mtDNA Map (Women & Men):** Interactive Natural Earth projection with timeline playback, sex filter (`♀ Female` / `♂ Male`), culture/site search, and dual-lineage detail cards showing paired Y-DNA haplogroups for ancient men.
 4. **Global Homelands & Full-Population Estimates:** 28-country × 12-haplogroup prevalence heatmap with 95% Wilson CI whiskers. Because both women and men inherit mtDNA, estimated living carriers scale against full national populations.
-5. **Two-Clade Maternal MRCA Calculator:** Compare any two mtDNA haplogroups (e.g. `H` vs `U5`, `U5b1d1a5` vs `K`, `L0` vs `L3`) with divergence dates, shared ancient burials, and shareable links.
+5. **Two-Clade Maternal MRCA Calculator:** Compare any two mtDNA haplogroups (e.g. `H` vs `U5`, `K` vs `U5`, `L0` vs `L3`) with divergence dates, shared ancient burials, and shareable links.
 6. **Static SEO Haplogroup Pages:** Auto-generated HTML page for every loaded clade (`dist/clade/<slug>/`) with unique URL-safe slugs, A–Z directory, and `sitemap.xml`.
 
 ## Privacy & Data Policy

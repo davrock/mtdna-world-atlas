@@ -85,7 +85,7 @@ const STORY_ACTS: StoryAct[] = [
     accentColor: '#0D9488',
     headline: 'Fine-scale maternal twigs enter recorded history',
     narrative:
-      'Only the youngest full-sequence mtDNA twigs — such as Ireland-enriched <code>U5b1d1a5</code> (~328 CE) — coalesce in the Common Era. Because mtDNA mutates far more slowly than Big Y, HVR matches routinely trace thousands of years back.',
+      'Only the youngest full-sequence mtDNA twigs coalesce in the Common Era. Because mtDNA mutates far more slowly than Big Y, HVR matches routinely trace thousands of years back.',
   },
 ];
 

@@ -86,7 +86,7 @@ export function initPhyloExplorerModule(
   const quickZoomEl = document.getElementById('phylo-quick-zoom');
 
   if (quickZoomEl) {
-    const targets = ['L', 'L0', 'L3', 'M', 'N', 'R', 'H', 'U', 'U5', 'U5b1d1a', 'U5b1d1a5', 'K', 'J', 'T', 'V', 'I', 'D', 'A', 'B'];
+    const targets = ['L', 'L0', 'L3', 'M', 'N', 'R', 'H', 'U', 'U5', 'U5a', 'U5b', 'K', 'J', 'T', 'V', 'I', 'D', 'A', 'B'];
     quickZoomEl.innerHTML =
       `<span class="muted" style="font-size:0.75rem;">Quick zoom:</span> ` +
       targets
@@ -334,7 +334,7 @@ export function initPhyloExplorerModule(
       .on('mouseleave', hideTip)
       .on('click', (_, d) => zoomToClade(d.clade));
 
-    const labelSet = new Set(['L1b', 'L2c', 'A', 'U7', 'U8a', 'L0d', 'U5b1d1a5', 'H']);
+    const labelSet = new Set(['L1b', 'L2c', 'A', 'U7', 'U8a', 'L0d', 'U5', 'H']);
     svg.selectAll('text.slbl')
       .data(pts.filter((p) => labelSet.has(p.clade)))
       .join('text')
@@ -367,7 +367,7 @@ export function initPhyloExplorerModule(
       }
     }
 
-    const INITIAL_PROMPT = `<p class="small-note">Enter a defining mtDNA mutation (e.g. <code>T742C</code>, <code>C12123T</code>, <code>C16519T</code>, <code>A263G!</code>) or click an example chip above to check <strong>Coding vs. HVR</strong> stability and recurrent back-mutations (<code>!</code>/<code>!!</code>).</p>`;
+    const INITIAL_PROMPT = `<p class="small-note">Enter a defining mtDNA mutation (e.g. <code>A12308G</code>, <code>G2706A</code>, <code>C16519T</code>, <code>A263G!</code>) or click an example chip above to check <strong>Coding vs. HVR</strong> stability and recurrent back-mutations (<code>!</code>/<code>!!</code>).</p>`;
 
     const renderMatches = (raw: string) => {
       const qRaw = raw.trim().toLowerCase();

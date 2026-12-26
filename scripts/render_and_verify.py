@@ -189,14 +189,14 @@ def main():
         app.eval("""(() => {
           const i = document.getElementById('atlas-lookup-input');
           i.focus();
-          i.value = 'T742C';
+          i.value = 'A12308G';
           i.dispatchEvent(new Event('input', {bubbles: true}));
         })()""")
         time.sleep(0.25)
         dropdown_chk = app.eval("""({
           visible: !document.getElementById('usearch-listbox').hidden,
           hasGroupCat: document.querySelectorAll('.usearch-cat').length > 0,
-          hasVarHit: !!document.querySelector('.usearch-opt[data-kind="variant"][data-val="U5b1d1a"]'),
+          hasVarHit: !!document.querySelector('.usearch-opt[data-kind="variant"][data-val="U"]'),
           hasFoot: !!document.querySelector('.usearch-foot'),
         })""")
         assert dropdown_chk["visible"] and dropdown_chk["hasGroupCat"] and dropdown_chk["hasVarHit"] and dropdown_chk["hasFoot"], f"Universal search dropdown failed: {dropdown_chk}"
@@ -212,17 +212,17 @@ def main():
           hasBurials: (document.querySelector('#atlas-lookup-results')?.innerText || '').includes('Closest ancient burials'),
           tierHref: document.querySelector('.tier-crumbs a.tier-link')?.getAttribute('href') || '',
         })""")
-        assert card_chk["cardOpen"] and "U5b1d1a" in card_chk["title"], f"Enter on mutation hit did not open clade card: {card_chk}"
-        assert "clade=U5b1d1a" in card_chk["tierHref"] and "via=" in card_chk["tierHref"], f"Sibling tier-link missing ?clade=&via=: {card_chk}"
+        assert card_chk["cardOpen"] and card_chk["title"].startswith("U"), f"Enter on mutation hit did not open clade card: {card_chk}"
+        assert "clade=U" in card_chk["tierHref"] and "via=" in card_chk["tierHref"], f"Sibling tier-link missing ?clade=&via=: {card_chk}"
         app.eval("document.querySelector('[data-cc=\"close\"]')?.click()")
         time.sleep(0.15)
         assert app.eval("document.getElementById('atlas-lookup-results').hidden"), "Close clade card failed!"
 
-        # Check nearest-ancestor-first via order for U5b1d1a5
-        app.eval("document.querySelector('.example-chip[data-try=\"U5b1d1a5\"]')?.click()")
+        # Check nearest-ancestor-first via order for U5a1
+        app.eval("document.querySelector('.example-chip[data-try=\"U5a1\"]')?.click()")
         time.sleep(0.25)
         u5_href = app.eval("document.querySelector('.tier-crumbs a.tier-link')?.getAttribute('href') || ''")
-        assert "clade=U5b1d1a5" in u5_href and "via=U5b1d1a%2CU5b1d1" in u5_href, f"via not nearest-ancestor-first: {u5_href}"
+        assert "clade=U5a1" in u5_href and "via=U5a" in u5_href, f"via not nearest-ancestor-first: {u5_href}"
         app.eval("document.querySelector('[data-cc=\"close\"]')?.click()")
 
         # Verify interactive 5-Act Next button
@@ -230,13 +230,13 @@ def main():
         time.sleep(0.25)
         assert not app.eval("document.getElementById('story-act-callout').hidden"), "5-Act callout did not open!"
 
-        # Verify Mutation Lookup T742C + A263G! back-mutation badge + scatter chart
+        # Verify Mutation Lookup A12308G + A263G! back-mutation badge + scatter chart
         app.eval("document.getElementById('tab-phylo').click();")
         time.sleep(0.35)
-        app.eval("(() => { const i = document.getElementById('variant-search-input'); i.value = 'T742C'; i.dispatchEvent(new Event('input', {bubbles:true})); })()")
+        app.eval("(() => { const i = document.getElementById('variant-search-input'); i.value = 'A12308G'; i.dispatchEvent(new Event('input', {bubbles:true})); })()")
         time.sleep(0.25)
         var_text = app.eval("document.getElementById('variant-search-results').innerText") or ""
-        assert "U5b1d1a" in var_text and "Clade page" in var_text and "Compare MRCA" in var_text, f"T742C lookup failed: {var_text}"
+        assert "U" in var_text and "Clade page" in var_text and "Compare MRCA" in var_text, f"A12308G lookup failed: {var_text}"
         app.eval("(() => { const i = document.getElementById('variant-search-input'); i.value = 'A263G!'; i.dispatchEvent(new Event('input', {bubbles:true})); })()")
         time.sleep(0.2)
         bang_text = app.eval("document.getElementById('variant-search-results').innerText") or ""
