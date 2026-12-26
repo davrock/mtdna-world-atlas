@@ -1,6 +1,6 @@
 import * as d3 from 'd3';
 import type { AtlasData, PhyloNode } from '../types';
-import { cladeSlug } from '../utils/lineage';
+import { cladeSlug, normalizeVariantToken } from '../utils/lineage';
 import { esc } from '../utils/suite';
 import { fmtYear } from './ltt';
 
@@ -116,8 +116,11 @@ export function initPhyloExplorerModule(
         ['#f59e0b', '2k–5k yr'], ['#3b82f6', '<2k yr'],
       ].map(([c, l]) => `<span class="legend-item"><span class="legend-dot" style="background:${c}"></span>${l}</span>`).join('');
     } else {
-      legendEl.innerHTML = data.ancient.buckets.slice(0, 12)
-        .map((b) => `<span class="legend-item"><span class="legend-dot" style="background:${b.color}"></span>${b.key}</span>`)
+      const buckets = data.ancient?.buckets?.length
+        ? data.ancient.buckets.slice(0, 12)
+        : data.major_clades.slice(0, 12).map((mc) => ({ key: mc.clade, color: mc.color }));
+      legendEl.innerHTML = buckets
+        .map((b) => `<span class="legend-item"><span class="legend-dot" style="background:${b.color}"></span>${esc(b.key)}</span>`)
         .join('');
     }
   }
@@ -349,33 +352,69 @@ export function initPhyloExplorerModule(
     const out = document.getElementById('variant-search-results');
     if (!input || !out) return;
 
-    const index: { variant: string; region: string; rate: string; weight: number | null; clade: string; testers: number }[] = [];
+    const index: { variant: string; norm: string; region: string; rate: string; weight: number | null; clade: string; testers: number }[] = [];
     for (const n of nodes) {
       for (const v of n.own_variants) {
-        index.push({ variant: v.name, region: v.region, rate: v.rate_class, weight: v.weight, clade: n.clade, testers: n.testers });
+        index.push({
+          variant: v.name,
+          norm: normalizeVariantToken(v.name),
+          region: v.region,
+          rate: v.rate_class,
+          weight: v.weight,
+          clade: n.clade,
+          testers: n.testers,
+        });
       }
     }
 
+    const INITIAL_PROMPT = `<p class="small-note">Enter a defining mtDNA mutation (e.g. <code>T742C</code>, <code>C12123T</code>, <code>C16519T</code>, <code>A263G!</code>) or click an example chip above to check <strong>Coding vs. HVR</strong> stability and recurrent back-mutations (<code>!</code>/<code>!!</code>).</p>`;
+
     const renderMatches = (raw: string) => {
-      const q = raw.trim().toLowerCase();
-      if (!q) { out.innerHTML = ''; return; }
-      const hits = index.filter((x) => x.variant.toLowerCase().includes(q) || x.clade.toLowerCase() === q).slice(0, 12);
+      const qRaw = raw.trim().toLowerCase();
+      const qNorm = normalizeVariantToken(raw);
+      if (!qRaw && !qNorm) { out.innerHTML = INITIAL_PROMPT; return; }
+      const hits = index
+        .filter((x) =>
+          (qNorm && (x.norm.includes(qNorm) || x.norm === qNorm)) ||
+          x.variant.toLowerCase().includes(qRaw) ||
+          x.clade.toLowerCase() === qRaw,
+        )
+        .sort((a, b) => {
+          const aExact = a.norm === qNorm ? 0 : 1;
+          const bExact = b.norm === qNorm ? 0 : 1;
+          return aExact - bExact || b.testers - a.testers;
+        })
+        .slice(0, 12);
       if (!hits.length) {
-        out.innerHTML = `<p class="small-note">No defining mutation matching <code>${esc(raw)}</code> found in the 265 loaded clades.</p>`;
+        out.innerHTML = `<p class="small-note">No defining mutation matching <code>${esc(raw)}</code> found in the ${nodes.length} loaded clades.</p>`;
         return;
       }
       out.innerHTML = hits
         .map((h) => {
+          const isBack = h.variant.includes('!');
+          const isDoubleBack = h.variant.includes('!!');
           const isFast = h.rate.toLowerCase() === 'fast';
-          const badge = isFast ? '<span class="badge-warn">Fast / recurrent trap!</span>' : `<span class="badge-neutral" style="border-color:${rateColor(h.rate)};color:${rateColor(h.rate)};">${esc(h.rate)}</span>`;
-          return `<div class="var-hit-row"><button type="button" class="crumb-btn" data-zoom-var="${esc(h.clade)}"><code>${esc(h.clade)}</code></button> &middot; <code>${esc(h.variant)}</code> <span class="muted">(${esc(h.region)}${h.weight !== null ? `, wt ${h.weight}` : ''})</span> ${badge} <span class="muted">${h.testers.toLocaleString()} kits</span></div>`;
+          const badge = isBack || isFast
+            ? `<span class="badge-warn">${isDoubleBack ? 'Double back-mutation !!' : isBack ? 'Back-mutation !' : 'Fast / recurrent trap!'} (${esc(h.rate)})</span>`
+            : `<span class="badge-neutral" style="border-color:${rateColor(h.rate)};color:${rateColor(h.rate)};">${esc(h.rate)}</span>`;
+          const cladeLink = lookupSet.has(h.clade)
+            ? `<a class="btn-ghost" style="padding:0.12rem 0.45rem;font-size:0.74rem;" href="./clade/${encodeURIComponent(cladeSlug(h.clade))}/">Clade page</a>`
+            : '';
+          const cmpBtn = onCompare
+            ? `<button type="button" class="btn-ghost" style="padding:0.12rem 0.45rem;font-size:0.74rem;" data-cmp-var="${esc(h.clade)}">Compare MRCA</button>`
+            : '';
+          return `<div class="var-hit-row"><button type="button" class="crumb-btn" data-zoom-var="${esc(h.clade)}"><code>${esc(h.clade)}</code></button> &middot; <code>${esc(h.variant)}</code> <span class="muted">(${esc(h.region)}${h.weight !== null ? `, wt ${h.weight}` : ''})</span> ${badge} <span class="muted">${h.testers.toLocaleString()} kits</span> ${cladeLink} ${cmpBtn}</div>`;
         })
         .join('');
       out.querySelectorAll<HTMLButtonElement>('[data-zoom-var]').forEach((b) => {
         b.addEventListener('click', () => zoomToClade(b.dataset.zoomVar!));
       });
+      out.querySelectorAll<HTMLButtonElement>('[data-cmp-var]').forEach((b) => {
+        b.addEventListener('click', () => onCompare?.(b.dataset.cmpVar!));
+      });
     };
 
+    out.innerHTML = INITIAL_PROMPT;
     input.addEventListener('input', () => renderMatches(input.value));
     document.querySelectorAll<HTMLButtonElement>('.var-try').forEach((b) => {
       b.addEventListener('click', () => {
@@ -385,14 +424,15 @@ export function initPhyloExplorerModule(
     });
   }
 
-  function zoomToClade(clade: string) {
+  function zoomToClade(clade: string): boolean {
     const hit = partByClade.get(clade);
-    if (!hit) return;
+    if (!hit) return false;
     focusNode = hit;
     renderBreadcrumb();
     renderSunburst();
     renderDetail(hit.data);
     renderScatter();
+    return true;
   }
 
   function setColor(c: ColorMode) {
@@ -417,5 +457,9 @@ export function initPhyloExplorerModule(
   initVariantChecker();
   renderTables();
 
-  return { zoomToClade, render: () => { renderSunburst(); renderScatter(); } };
+  return {
+    zoomToClade,
+    refreshLegend: renderLegend,
+    render: () => { renderSunburst(); renderScatter(); },
+  };
 }

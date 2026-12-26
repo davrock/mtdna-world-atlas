@@ -3068,20 +3068,31 @@ html[data-theme="dusk"] .land { fill: #1e293b; stroke: #334155; }
 .stat-bar-track i { display: block; height: 100%; border-radius: 3px; }
 .stat-bar-val { width: 108px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted, #64748b); }
 
-.mrca-inputs-row { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: flex-end; }
-.mrca-field { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.78rem; font-weight: 600; color: var(--muted, #64748b); flex: 1 1 160px; }
-.mrca-field input { padding: 0.45rem 0.65rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--ink); font-size: 0.92rem; }
-.mrca-action-btns { display: flex; gap: 0.4rem; flex-wrap: wrap; }
-.mrca-stat-row { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 0.75rem; margin-top: 0.75rem; }
-.mrca-stat-row > div { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.5rem 0.65rem; background: var(--surface-alt, rgba(148,163,184,0.1)); border-radius: 6px; }
 .mrca-chain { font-size: 0.82rem; line-height: 1.7; margin-top: 0.25rem; }
 .zoom-btns { display: inline-flex; gap: 0.25rem; }
 .takeaway-list { margin: 0.25rem 0 0; padding-left: 1.1rem; font-size: 0.88rem; line-height: 1.5; }
 .takeaway-list li { margin-bottom: 0.4rem; }
 
+.heatmap-table th.heatmap-col-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.heatmap-table td.heatmap-col-active {
+  box-shadow: inset 1px 0 0 color-mix(in srgb, var(--accent) 45%, transparent), inset -1px 0 0 color-mix(in srgb, var(--accent) 45%, transparent);
+}
+html[data-theme="dusk"] .heatmap-table th.heatmap-col-active {
+  background: #222c3d;
+  color: #93c5fd;
+}
+
+.sex-badge-f { background: #fdf2f8; color: #9d174d; border-color: #fbcfe8; }
+.sex-badge-m { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+html[data-theme="dusk"] .sex-badge-f { background: #3b1929; color: #f9a8d4; border-color: #6b2447; }
+html[data-theme="dusk"] .sex-badge-m { background: #1c2942; color: #93c5fd; border-color: #2f4673; }
+
 @media (max-width: 900px) {
   .story-acts-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .mrca-stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 }
 @media (max-width: 640px) {
   .header-actions { flex-wrap: wrap !important; }

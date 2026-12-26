@@ -56,12 +56,23 @@ const CULTURE_HORIZONS = [
   { id: 'east_amer', label: 'East Asia, Siberia & Americas', era: '20k BCE–1500 CE', test: (c: string) => /jomon|yayoi|han|xiongnu|mongol|inca|maya|clovis|paleo-eskimo|thule|shang|zhou/i.test(c) },
 ];
 
+export interface AncientMapCallbacks {
+  onSelectSample?: (code: string | null) => void;
+  onOpenClade?: (clade: string, ancestors?: string[]) => void;
+  onZoomTree?: (clade: string, ancestors?: string[]) => void;
+  onCompare?: (clade: string, ancestors?: string[]) => void;
+}
+
 export async function initAncientMapModule(
   data: AtlasData,
   showTip: (ev: MouseEvent, html: string) => void,
   hideTip: () => void,
-  onSelectSample?: (code: string | null) => void,
+  cbOrFn?: ((code: string | null) => void) | AncientMapCallbacks,
 ) {
+  const callbacks: AncientMapCallbacks =
+    typeof cbOrFn === 'function' ? { onSelectSample: cbOrFn } : (cbOrFn ?? {});
+  const onSelectSample = callbacks.onSelectSample;
+
   const countriesAtlas = await loadCountriesAtlas();
   const container = document.getElementById('anc-map')!;
   const detailEl = document.getElementById('anc-detail')!;
@@ -70,8 +81,10 @@ export async function initAncientMapModule(
   const countLabelEl = document.getElementById('anc-count-label')!;
   const playBtn = document.getElementById('anc-play-btn') as HTMLButtonElement;
   const sexSel = document.getElementById('anc-sex-filter') as HTMLSelectElement | null;
+  const ydnaSel = document.getElementById('anc-filter-ydna') as HTMLSelectElement | null;
   const modernChk = document.getElementById('anc-show-modern') as HTMLInputElement | null;
   const cultureInput = document.getElementById('anc-culture-filter') as HTMLInputElement | null;
+  const resetBtn = document.getElementById('anc-filter-reset') as HTMLButtonElement | null;
   const legendEl = document.getElementById('anc-legend')!;
   const tableBody = document.querySelector('#anc-geo-table tbody')!;
   const pendBody = document.querySelector('#anc-pend-table tbody');
@@ -89,6 +102,7 @@ export async function initAncientMapModule(
 
   let maxYear = maxYearAll;
   let sexFilter = 'ALL';
+  let ydnaFilter = 'ALL';
   let showModern = false;
   let cultureQuery = '';
   let activeCultureId: string | null = null;
@@ -104,6 +118,7 @@ export async function initAncientMapModule(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const world = feature(countriesAtlas as any, (countriesAtlas as any).objects.countries) as any;
 
+  container.innerHTML = '';
   const svg = d3.select(container).append('svg').attr('viewBox', `0 0 ${W} ${H}`).style('width', '100%').style('height', 'auto').style('display', 'block');
   const gMap = svg.append('g');
   gMap.append('path').datum({ type: 'Sphere' }).attr('d', pathGen as never).attr('class', 'map-ocean').attr('fill', '#dbeafe');
@@ -287,16 +302,47 @@ export async function initAncientMapModule(
     });
   }
 
+  const allBurials = [...geocoded, ...data.ancient.pending_coords];
   function showDetail(a: AncientSample) {
     highlightedCode = a.code;
     const cit = getAncientCitation(a);
-    const sxBadge = a.sex === 'F' ? '<span class="badge-neutral" style="background:#fdf2f8;color:#9d174d;border-color:#fbcfe8;">Female ♀</span>' : a.sex === 'M' ? '<span class="badge-neutral" style="background:#eff6ff;color:#1e40af;border-color:#bfdbfe;">Male ♂</span>' : '<span class="badge-neutral">Unknown sex</span>';
+    const sxBadge = a.sex === 'F' ? '<span class="badge-neutral sex-badge-f">Female ♀</span>' : a.sex === 'M' ? '<span class="badge-neutral sex-badge-m">Male ♂</span>' : '<span class="badge-neutral">Unknown sex</span>';
     const yRow = a.ydna ? `<dt>Paired Y-DNA</dt><dd><code>${esc(a.ydna)}</code></dd>` : '';
     const coordsHtml = a.lat !== null && a.lon !== null ? `<code>${a.lat.toFixed(3)}, ${a.lon.toFixed(3)}</code>` : '<span class="badge-neutral">Pending coordinates</span>';
+
+    const sameSite = a.site
+      ? allBurials.filter((x) => x.code !== a.code && x.site && x.site.toLowerCase() === a.site!.toLowerCase())
+      : [];
+    const coburialScope = sameSite.length
+      ? `Other burials at ${a.site}`
+      : a.country
+        ? `Other burials in ${a.country}`
+        : '';
+    const coburials = (sameSite.length
+      ? sameSite
+      : a.country
+        ? allBurials.filter((x) => x.code !== a.code && x.country === a.country)
+        : []
+    ).slice(0, 6);
+
+    const coburialHtml = coburials.length
+      ? `<div class="anc-coburials">
+          <div class="mini-kicker" style="margin-bottom:0.35rem;">${esc(coburialScope)} (${coburials.length})</div>
+          <div class="anc-coburial-list">
+            ${coburials
+              .map((b) => {
+                const sx = b.sex === 'F' ? '♀ ' : b.sex === 'M' ? '♂ ' : '';
+                return `<button type="button" class="anc-coburial-chip" data-coburial="${esc(b.code)}"><i style="background:${esc(b.color)}"></i>${sx}${esc(b.name)} <span>${esc(b.haplogroup)}</span></button>`;
+              })
+              .join('')}
+          </div>
+        </div>`
+      : '';
+
     detailEl.innerHTML = `
       <div class="card-head-row" style="margin-bottom:0.35rem;">
         <h3 style="margin:0;">${esc(a.name)} <code>(${esc(a.code)})</code></h3>
-        <button type="button" class="btn-secondary" id="anc-copy-btn">Copy link</button>
+        <button type="button" class="btn-secondary anc-copy-link" id="anc-copy-btn">Copy link</button>
       </div>
       <dl class="detail-kv">
         <dt>mtDNA</dt><dd><span class="clade-tag"><span class="legend-dot" style="background:${esc(a.color)}"></span><code>${esc(a.haplogroup)}</code></span> ${sxBadge}</dd>
@@ -308,12 +354,52 @@ export async function initAncientMapModule(
         <dt>Source</dt><dd><a href="${esc(cit.doiUrl)}" target="_blank" rel="noopener">${esc(cit.citation)}</a></dd>
         <dt>Discover</dt><dd><a href="${esc(a.discover_url)}" target="_blank" rel="noopener">FTDNA Discover &nearr;</a></dd>
       </dl>
+      <div class="anc-deep-links">
+        <div class="anc-deep-actions">
+          ${callbacks.onOpenClade ? `<button type="button" class="btn-secondary" data-anc-action="card">Open Clade Card</button>` : ''}
+          ${callbacks.onZoomTree ? `<button type="button" class="btn-secondary" data-anc-action="tree">Zoom in Tree</button>` : ''}
+          ${callbacks.onCompare ? `<button type="button" class="btn-secondary" data-anc-action="compare">Compare MRCA</button>` : ''}
+          <button type="button" class="btn-secondary" data-anc-action="copy">Copy link</button>
+        </div>
+        ${coburialHtml}
+      </div>
     `;
-    document.getElementById('anc-copy-btn')?.addEventListener('click', () => {
+    const copyLink = () => {
       const url = `${window.location.origin}${window.location.pathname}?tab=ancient&sample=${encodeURIComponent(a.code)}`;
       copyText(url, 'Copied burial link').catch(() => {});
+    };
+    document.getElementById('anc-copy-btn')?.addEventListener('click', copyLink);
+    detailEl.querySelector('[data-anc-action="copy"]')?.addEventListener('click', copyLink);
+    detailEl.querySelector('[data-anc-action="card"]')?.addEventListener('click', () => {
+      callbacks.onOpenClade?.(a.haplogroup, a.ancestors);
+    });
+    detailEl.querySelector('[data-anc-action="tree"]')?.addEventListener('click', () => {
+      callbacks.onZoomTree?.(a.haplogroup, a.ancestors);
+    });
+    detailEl.querySelector('[data-anc-action="compare"]')?.addEventListener('click', () => {
+      callbacks.onCompare?.(a.haplogroup, a.ancestors);
+    });
+    detailEl.querySelectorAll<HTMLButtonElement>('[data-coburial]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const hit = byCodeLower.get((btn.dataset.coburial || '').toLowerCase());
+        if (hit) {
+          showDetail(hit);
+          onSelectSample?.(hit.code);
+        }
+      });
     });
     update();
+  }
+
+  function matchYdnaFilter(ydna: string | null | undefined): boolean {
+    if (ydnaFilter === 'ALL') return true;
+    const y = (ydna || '').trim();
+    if (!y) return false;
+    if (ydnaFilter === 'HAS') return true;
+    if (ydnaFilter === 'R1b') return /^R(?:-|$|1b)/i.test(y);
+    if (ydnaFilter === 'I') return /^I(?:-|$|[12])/i.test(y);
+    if (ydnaFilter === 'GJEN') return /^[GJEN](?:-|$|[12])/i.test(y);
+    return true;
   }
 
   function update() {
@@ -324,6 +410,7 @@ export async function initAncientMapModule(
         (a.year_mean === null || a.year_mean <= maxYear) &&
         (selectedBucket === null || a.major_clade === selectedBucket) &&
         (sexFilter === 'ALL' || a.sex === sexFilter) &&
+        matchYdnaFilter(a.ydna) &&
         (!horizon || horizon.test(`${a.culture || ''} ${a.time_period || ''}`)) &&
         (!q || `${a.name} ${a.code} ${a.site || ''} ${a.country || ''} ${a.culture || ''} ${a.haplogroup} ${a.ydna || ''}`.toLowerCase().includes(q)),
     );
@@ -373,8 +460,29 @@ export async function initAncientMapModule(
 
   sliderEl.addEventListener('input', () => { maxYear = Number(sliderEl.value); update(); });
   sexSel?.addEventListener('change', () => { sexFilter = sexSel.value; update(); });
+  ydnaSel?.addEventListener('change', () => { ydnaFilter = ydnaSel.value; update(); });
   modernChk?.addEventListener('change', () => { showModern = modernChk.checked; applyModernOverlay(); });
   cultureInput?.addEventListener('input', () => { cultureQuery = cultureInput.value; update(); });
+  resetBtn?.addEventListener('click', () => {
+    maxYear = maxYearAll;
+    sliderEl.value = String(maxYearAll);
+    sexFilter = 'ALL';
+    if (sexSel) sexSel.value = 'ALL';
+    ydnaFilter = 'ALL';
+    if (ydnaSel) ydnaSel.value = 'ALL';
+    showModern = false;
+    if (modernChk) modernChk.checked = false;
+    cultureQuery = '';
+    if (cultureInput) cultureInput.value = '';
+    activeCultureId = null;
+    selectedBucket = null;
+    eraStrip?.querySelectorAll('.anc-era-btn').forEach((b) => b.classList.remove('active'));
+    cultureGrid?.querySelectorAll('.culture-btn').forEach((b) => b.classList.remove('active'));
+    renderLegend();
+    applyModernOverlay();
+    setView('world');
+    update();
+  });
 
   document.getElementById('export-anc-svg')?.addEventListener('click', () => {
     const s = container.querySelector('svg') as SVGSVGElement | null;
@@ -422,12 +530,47 @@ export async function initAncientMapModule(
   return {
     focusSample(code: string) {
       const hit = byCodeLower.get(code.toLowerCase());
-      if (hit) showDetail(hit);
+      if (!hit) return;
+      if (hit.year_mean !== null && hit.year_mean > maxYear) {
+        maxYear = Math.max(maxYearAll, hit.year_mean);
+        sliderEl.value = String(maxYear);
+      }
+      if (selectedBucket && hit.major_clade !== selectedBucket) {
+        selectedBucket = null;
+        renderLegend();
+        applyModernOverlay();
+      }
+      if (sexFilter !== 'ALL' && hit.sex !== sexFilter) {
+        sexFilter = 'ALL';
+        if (sexSel) sexSel.value = 'ALL';
+      }
+      if (!matchYdnaFilter(hit.ydna)) {
+        ydnaFilter = 'ALL';
+        if (ydnaSel) ydnaSel.value = 'ALL';
+      }
+      showDetail(hit);
+      if (hit.lat !== null && hit.lon !== null) {
+        const pt = projection([hit.lon, hit.lat]);
+        if (pt) {
+          const k = Math.max(currentK, 3.2);
+          svg.transition().duration(450).call(
+            zoom.transform,
+            d3.zoomIdentity.translate(W / 2 - k * pt[0], H / 2 - k * pt[1]).scale(k),
+          );
+        }
+      }
     },
     filterBucket(bucket: string | null) {
       selectedBucket = bucket;
       renderLegend();
       applyModernOverlay();
+      update();
+    },
+    setCountryFilter(country: string) {
+      if (cultureInput) {
+        cultureInput.value = country;
+        cultureQuery = country;
+      }
       update();
     },
   };

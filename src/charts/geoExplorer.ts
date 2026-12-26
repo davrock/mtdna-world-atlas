@@ -18,6 +18,7 @@ export function initGeoExplorerModule(
   showTip: (ev: MouseEvent, html: string) => void,
   hideTip: () => void,
   onCompare?: (clade: string) => void,
+  onSelectCountryAncient?: (country: string) => void,
 ) {
   const selectEl = document.getElementById('geo-clade-select') as HTMLSelectElement;
   const btnPrev = document.getElementById('mode-prev') as HTMLButtonElement;
@@ -56,7 +57,7 @@ export function initGeoExplorerModule(
     }
 
     const headCells = cols
-      .map((c) => `<th data-hm-clade="${esc(c.clade)}" style="cursor:pointer;"><span class="heatmap-col-dot" style="background:${c.color}"></span>${esc(c.label)}</th>`)
+      .map((c) => `<th data-hm-clade="${esc(c.clade)}" class="${c.clade === selectedCladeKey ? 'heatmap-col-active' : ''}" style="cursor:pointer;"><span class="heatmap-col-dot" style="background:${c.color}"></span>${esc(c.label)}</th>`)
       .join('');
 
     const bodyRows = data.heatmap.countries
@@ -69,7 +70,7 @@ export function initGeoExplorerModule(
             const ratio = v && v > 0 ? Math.min(1, v / mx) : 0;
             const bg = ratio > 0 ? d3.color(col.color)?.copy({ opacity: 0.06 + ratio * 0.4 }).formatRgb() ?? 'transparent' : 'transparent';
             const txt = v === null || v === undefined ? '—' : v >= 1 ? `${v.toFixed(1)}%` : v > 0 ? `${v.toFixed(2)}%` : '0%';
-            return `<td data-country="${esc(country)}" data-clade="${esc(col.clade)}" style="background:${bg};color:var(--ink);font-weight:${ratio > 0.45 ? 700 : 500};">${txt}</td>`;
+            return `<td data-country="${esc(country)}" data-clade="${esc(col.clade)}" class="${col.clade === selectedCladeKey ? 'heatmap-col-active' : ''}" style="background:${bg};color:var(--ink);font-weight:${ratio > 0.45 ? 700 : 500};">${txt}</td>`;
           })
           .join('');
         return `<tr><th>${esc(country)}</th>${tds}</tr>`;
@@ -89,10 +90,19 @@ export function initGeoExplorerModule(
           `<strong>${esc(cell.country)} &middot; <code>${esc(cell.clade)}</code></strong><br/>` +
             `Adjusted share: <b>${cell.prevalence_pct !== null ? `${cell.prevalence_pct.toFixed(2)}%` : '—'}</b><br/>` +
             `Raw kits: <b>${cell.count.toLocaleString()}</b> / ${cell.denominator?.toLocaleString() ?? '—'}<br/>` +
-            `Est. living carriers (full pop.): <b>${fmtCarriers(cell.est_living_carriers)}</b>`,
+            `Est. living carriers (1.0× full national pop.): <b>${fmtCarriers(cell.est_living_carriers)}</b>`,
         );
       });
       td.addEventListener('mouseleave', hideTip);
+    });
+  }
+
+  function highlightHeatmapColumn() {
+    const wrap = document.getElementById('world-heatmap-wrap');
+    if (!wrap) return;
+    wrap.querySelectorAll<HTMLElement>('th[data-hm-clade], td[data-clade]').forEach((el) => {
+      const c = el.dataset.hmClade ?? el.dataset.clade;
+      el.classList.toggle('heatmap-col-active', c === selectedCladeKey);
     });
   }
 
@@ -118,9 +128,9 @@ export function initGeoExplorerModule(
       mode === 'prev'
         ? `${mc.label} — Adjusted Share by Country`
         : mode === 'pop'
-          ? `${mc.label} — Estimated Living Carriers (Full Population)`
+          ? `${mc.label} — Estimated Living Carriers (1.0× Full Population)`
           : `${mc.label} — Raw FTDNA mtFull Sequence Kits`;
-    subEl.textContent = `${mc.global_testers.toLocaleString()} global kits · TMRCA ${fmtYear(mc.tmrca_mean)} · ${includeDiaspora ? 'incl. diaspora' : 'homelands only'}`;
+    subEl.textContent = `${mc.global_testers.toLocaleString()} global kits · TMRCA ${fmtYear(mc.tmrca_mean)} · ${includeDiaspora ? 'incl. diaspora' : 'homelands only'}${mode === 'pop' ? ' · 1.0× full national population weighting' : ''}${onSelectCountryAncient ? ' · Click a bar to view ancient burials' : ''}`;
 
     const W = Math.max(320, container.clientWidth || 720);
     const barH = 26;
@@ -144,16 +154,19 @@ export function initGeoExplorerModule(
       .attr('rx', 3)
       .attr('fill', mc.color)
       .attr('fill-opacity', 0.85)
+      .style('cursor', onSelectCountryAncient ? 'pointer' : 'default')
       .on('mousemove', (ev, d) => {
         showTip(
           ev,
           `<strong>${esc(d.country)} &middot; ${esc(mc.clade)}</strong><br/>` +
             `Adjusted share: <b>${d.prevalence_pct !== null ? `${d.prevalence_pct.toFixed(2)}%` : '—'}</b> (95% CI: ${d.prevalence_ci95_low?.toFixed(2)}–${d.prevalence_ci95_high?.toFixed(2)}%)<br/>` +
             `Raw kits: <b>${d.count.toLocaleString()}</b> / ${d.ftdna_denominator?.toLocaleString() ?? '—'}<br/>` +
-            `Est. living carriers: <b>${fmtCarriers(d.est_living_carriers)}</b>`,
+            `Est. living carriers (1.0× full pop.): <b>${fmtCarriers(d.est_living_carriers)}</b>` +
+            (onSelectCountryAncient ? '<br/><span class="muted">Click bar to view ancient burials</span>' : ''),
         );
       })
-      .on('mouseleave', hideTip);
+      .on('mouseleave', hideTip)
+      .on('click', (_, d) => onSelectCountryAncient?.(d.country));
 
     if (mode !== 'raw') {
       svg.selectAll('line.ci')
@@ -270,6 +283,7 @@ export function initGeoExplorerModule(
     if (!cladeMap.has(key)) return;
     selectedCladeKey = key;
     selectEl.value = key;
+    highlightHeatmapColumn();
     renderBarChart();
   }
 

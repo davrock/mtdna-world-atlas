@@ -54,6 +54,8 @@ h1{font-family:Georgia,serif;margin:0.25rem 0}
 code{background:var(--chip);padding:0.1rem 0.3rem;border-radius:4px;font-size:0.9em}
 .pill{display:inline-block;padding:0.22rem 0.55rem;border:1px solid var(--border);border-radius:99px;font-size:0.8rem;margin:0.18rem;text-decoration:none;color:var(--ink);background:var(--surface);cursor:pointer}
 .pill:hover,.pill.active{border-color:var(--accent);color:var(--accent)}
+.chip-warn{background:#fffbeb;border-color:#f59e0b;color:#92400e}
+html[data-theme="dusk"] .chip-warn{background:#2c2416;border-color:#78561e;color:#f3c979}
 .controls{display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin-bottom:0.75rem}
 .controls input,.controls select{padding:0.42rem 0.65rem;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--ink);font-size:0.9rem}
 table{width:100%;border-collapse:collapse;font-size:0.88rem}
@@ -111,6 +113,7 @@ for (const c of data.lookup.clades) {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>mtDNA ${esc(c.clade)} — Age, Homelands, Mutations &amp; Ancient DNA</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f172a'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23f472b6' stroke-width='2.6'/%3E%3Ccircle cx='16' cy='16' r='5.2' fill='none' stroke='%2393c5fd' stroke-width='1.6' stroke-dasharray='4 2'/%3E%3C/svg%3E" />
 <meta name="description" content="Explore mtDNA haplogroup ${esc(c.clade)}: ${c.testers.toLocaleString()} mtFull Sequence testers, shared maternal ancestor ~${esc(fmtYr(c.tmrca_mean))}, defining mutations, and ancient genomes." />
 <link rel="canonical" href="${esc(canon)}" />
 <link rel="stylesheet" href="../clade.css" />
@@ -138,8 +141,11 @@ for (const c of data.lookup.clades) {
     <h2>Maternal Lineage Path</h2>
     <p>${path.map((p) => `<a class="pill" href="../${encodeURIComponent(cladeSlug(p))}/">${esc(p)}</a>`).join(' &rsaquo; ')}</p>
   </section>
-  ${ownVars.length ? `<section class="card"><h2>Defining Mutations (${ownVars.length})</h2><p>${ownVars.map((v) => `<span class="pill"><code>${esc(v.name)}</code> ${esc(v.region)}/${esc(v.rate_class)}</span>`).join(' ')}</p></section>` : ''}
-  ${featured ? `<section class="card"><h2>Top Homelands (${esc(featured.clade)} tested share${featured.clade !== c.clade ? ', parent clade' : ''})</h2><div class="table-scroll"><table><thead><tr><th>Country</th><th>Share %</th><th>Kits</th><th>Est. Living Carriers</th></tr></thead><tbody>${featured.countries.filter((r) => !r.is_diaspora && r.count > 0).slice(0, 8).map((r) => `<tr><td>${esc(r.country)}</td><td>${(r.prevalence_pct ?? 0).toFixed(2)}%</td><td>${r.count.toLocaleString()}</td><td>${r.est_living_carriers ? `~${r.est_living_carriers.toLocaleString()}` : '—'}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
+  ${ownVars.length ? `<section class="card"><h2>Defining Mutations (${ownVars.length})</h2><p>${ownVars.map((v) => {
+    const isWarn = v.rate_class === 'Fast' || v.region.startsWith('HVR') || v.name.includes('!');
+    return `<span class="pill${isWarn ? ' chip-warn' : ''}"><code>${esc(v.name)}</code> ${esc(v.region)}/${esc(v.rate_class)}${v.name.includes('!') ? ' (back-mutation)' : ''}</span>`;
+  }).join(' ')}</p></section>` : ''}
+  ${featured ? `<section class="card"><h2>Top Homelands (${esc(featured.clade)} tested share${featured.clade !== c.clade ? ', parent clade' : ''})</h2><div class="table-scroll"><table><thead><tr><th>Country</th><th>Share %</th><th>Kits</th><th>Est. Living Carriers (1.0&times; pop.)</th></tr></thead><tbody>${featured.countries.filter((r) => !r.is_diaspora && r.count > 0).slice(0, 8).map((r) => `<tr><td>${esc(r.country)}</td><td>${(r.prevalence_pct ?? 0).toFixed(2)}%</td><td>${r.count.toLocaleString()}</td><td>${r.est_living_carriers ? `~${r.est_living_carriers.toLocaleString()}` : '—'}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
   ${nearest ? `<section class="card"><h2>Closest Ancient Burials (sharing <code>${esc(nearest.shared)}</code>)</h2><div class="table-scroll"><table><thead><tr><th>Burial</th><th>Date</th><th>mtDNA</th><th>Country</th></tr></thead><tbody>${nearest.samples.map((b) => `<tr><td>${esc(b.name)}</td><td>${esc(fmtYr(b.year_mean))}</td><td><code>${esc(b.haplogroup)}</code></td><td>${esc(b.country || '—')}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
   ${children.length ? `<section class="card"><h2>Child Subclades</h2><p>${children.map((ch) => `<a class="pill" href="../${encodeURIComponent(cladeSlug(ch.clade))}/">${esc(ch.clade)} (${ch.testers.toLocaleString()})</a>`).join(' ')}</p></section>` : ''}
   <section class="card">
@@ -171,6 +177,7 @@ const dirHtml = `<!doctype html>
 <head>
 <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>mtDNA Haplogroup Directory (${indexItems.length}) — World mtDNA Atlas</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f172a'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23f472b6' stroke-width='2.6'/%3E%3Ccircle cx='16' cy='16' r='5.2' fill='none' stroke='%2393c5fd' stroke-width='1.6' stroke-dasharray='4 2'/%3E%3C/svg%3E" />
 <link rel="canonical" href="${SITE}/clade/" />
 <link rel="stylesheet" href="./clade.css" />
 </head>

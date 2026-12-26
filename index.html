@@ -55,7 +55,11 @@
 
       <div class="container suite-hero" role="search">
         <label for="atlas-lookup-input">What does your mtDNA haplogroup mean? Enter a branch</label>
-        <input type="search" id="atlas-lookup-input" placeholder="U5b1d1a5, H, L0, Cheddar Man&hellip;" autocomplete="off" spellcheck="false" enterkeyhint="search" />
+        <div class="search-input-wrap">
+          <input type="search" id="atlas-lookup-input" placeholder="U5b1d1a5, H, L0, T742C, Cheddar Man&hellip;" autocomplete="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-controls="usearch-listbox" aria-expanded="false" />
+          <span class="search-kbd-hint" aria-hidden="true"><kbd>/</kbd></span>
+        </div>
+        <div id="usearch-listbox" class="usearch-box" role="listbox" hidden></div>
         <div class="suite-tries"><span>Try</span>
           <button type="button" class="example-chip" data-try="H">H</button>
           <button type="button" class="example-chip" data-try="U5">U5</button>
@@ -133,14 +137,14 @@
         </details>
       </div>
 
-      <div class="container">
-        <nav class="tab-bar" role="tablist" aria-label="Atlas views">
+      <div class="container nav-wrap">
+        <div class="tablist" role="tablist" aria-label="Atlas views">
           <button type="button" role="tab" id="tab-ltt" aria-controls="panel-ltt" aria-selected="true" class="active">1. Growth &amp; Waves</button>
           <button type="button" role="tab" id="tab-phylo" aria-controls="panel-phylo" aria-selected="false" tabindex="-1">2. Tree &amp; Mutations</button>
           <button type="button" role="tab" id="tab-ancient" aria-controls="panel-ancient" aria-selected="false" tabindex="-1">3. Ancient DNA (♀ &amp; ♂)</button>
           <button type="button" role="tab" id="tab-global" aria-controls="panel-global" aria-selected="false" tabindex="-1">4. Global Homelands</button>
           <button type="button" role="tab" id="tab-compare" aria-controls="panel-compare" aria-selected="false" tabindex="-1">5. MRCA &amp; Compare</button>
-        </nav>
+        </div>
       </div>
     </header>
 
@@ -316,11 +320,19 @@
                 <option value="F">Female (♀) only</option>
                 <option value="M">Male (♂) only</option>
               </select>
+              <select id="anc-filter-ydna" aria-label="Filter by paired Y-DNA haplogroup">
+                <option value="ALL">All Y-DNA</option>
+                <option value="HAS">Has paired Y-DNA</option>
+                <option value="R1b">Y-DNA: R1b</option>
+                <option value="I">Y-DNA: I / I2</option>
+                <option value="GJEN">Y-DNA: G / J / E / N</option>
+              </select>
               <label class="toggle-chip" title="Shade countries by modern normalized prevalence of the selected mtDNA haplogroup">
                 <input type="checkbox" id="anc-show-modern" />
                 <span>Modern hotspots</span>
               </label>
               <input type="search" id="anc-culture-filter" placeholder="Filter site, country, culture..." style="min-width:170px;" />
+              <button type="button" class="btn-ghost anc-filter-reset" id="anc-filter-reset">Reset filters</button>
               <div class="zoom-btns">
                 <button type="button" class="btn-secondary" id="anc-zoom-in" title="Zoom in">+</button>
                 <button type="button" class="btn-secondary" id="anc-zoom-out" title="Zoom out">&minus;</button>
