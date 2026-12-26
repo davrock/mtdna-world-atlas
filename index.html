@@ -238,6 +238,7 @@
               </div>
               <button type="button" class="btn-secondary" id="export-sunburst-svg">SVG</button>
               <button type="button" class="btn-secondary" id="export-sunburst-png">PNG</button>
+              <button type="button" class="btn-secondary" id="export-phylo-csv">CSV</button>
             </div>
           </div>
           <div id="phylo-quick-zoom" class="suite-tries" style="margin-bottom:0.65rem;"></div>
@@ -332,6 +333,7 @@
                 <span>Modern hotspots</span>
               </label>
               <input type="search" id="anc-culture-filter" placeholder="Filter site, country, culture..." style="min-width:170px;" />
+              <span id="anc-active-filter" class="anc-active-filter" hidden></span>
               <button type="button" class="btn-ghost anc-filter-reset" id="anc-filter-reset">Reset filters</button>
               <div class="zoom-btns">
                 <button type="button" class="btn-secondary" id="anc-zoom-in" title="Zoom in">+</button>
@@ -341,6 +343,7 @@
               <button type="button" class="btn-secondary" id="export-anc-svg">SVG</button>
               <button type="button" class="btn-secondary" id="export-anc-png">PNG</button>
               <button type="button" class="btn-secondary" id="export-anc-csv">CSV</button>
+              <button type="button" class="btn-secondary" id="export-anc-json">JSON</button>
             </div>
           </div>
 
@@ -365,7 +368,7 @@
             <div class="card" id="anc-detail"></div>
           </div>
 
-          <div class="card" style="margin-top:1rem;">
+          <div class="card anc-sites-explorer" id="anc-sites-explorer">
             <div class="card-head-row">
               <h3>Top Multi-Clade Archaeological Sites</h3>
               <span class="badge-neutral">Click any site to filter burials</span>
@@ -431,6 +434,8 @@
               </div>
               <div class="controls-inline">
                 <select id="geo-clade-select" aria-label="Select mtDNA haplogroup"></select>
+                <button type="button" class="btn-secondary" id="geo-zoom-tree-btn">Zoom in Tree</button>
+                <button type="button" class="btn-secondary" id="geo-ancient-clade-btn">Ancient Map</button>
                 <label class="small-note" style="display:inline-flex;align-items:center;gap:0.35rem;"><input type="checkbox" id="geo-include-diaspora" /> Include diaspora (US/CA/BR/AU)</label>
               </div>
             </div>

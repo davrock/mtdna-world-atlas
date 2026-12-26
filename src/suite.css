@@ -1,4 +1,4 @@
-/* SHARED ACROSS ALL FOUR ATLASES. Canonical copy: ydna-world-atlas. Run scripts/sync_suite.sh after editing.
+/* Shared across the 3-tier mtDNA Atlas Suite: mtdna-world-atlas, ireland-mtdna-atlas, u5-mtdna-atlas.
    Loaded after styles.css: suite bar, search, clade card, loading states, phone layout, contrast. */
 
 :root { --ink-faint: #5a6672; }
@@ -293,6 +293,86 @@ html[data-theme="dusk"] .usearch-box { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35
 .anc-site-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: auto; padding-top: 0.2rem; }
 .anc-site-actions button { min-height: 32px; padding: 0.22rem 0.62rem; font-size: 0.78rem; }
 .anc-sites-more-wrap { margin-top: 0.75rem; text-align: center; }
+
+/* Dual-Lineage (mtDNA x Y-DNA) Co-Occurrence Strip & Site Pills */
+.anc-dual-section {
+  margin-bottom: 0.95rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--border);
+}
+.anc-dual-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+.anc-dual-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.42rem;
+}
+.anc-dual-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.62rem;
+  min-height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.anc-dual-chip:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.anc-dual-chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.anc-dual-chip code { font-family: var(--font-mono); font-size: 0.76rem; }
+.anc-dual-chip .anc-dual-meta { font-size: 0.72rem; color: var(--ink-muted); font-weight: 500; }
+.anc-sex-pill, .anc-ydna-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-muted);
+}
+.anc-ydna-pill {
+  font-family: var(--font-mono);
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  color: var(--accent);
+}
+.anc-active-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.export-bar-inline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+html[data-theme="dusk"] .anc-dual-chip { background: var(--surface-alt); border-color: var(--border-strong); color: var(--ink); }
+html[data-theme="dusk"] .anc-dual-chip:hover,
+html[data-theme="dusk"] .anc-dual-chip[aria-pressed="true"] { background: #222c3d; border-color: var(--accent); color: #93c5fd; }
+html[data-theme="dusk"] .anc-sex-pill { background: var(--surface); border-color: var(--border-strong); color: var(--ink); }
+html[data-theme="dusk"] .anc-ydna-pill { background: #222c3d; border-color: #3b639e; color: #93c5fd; }
+html[data-theme="dusk"] .anc-active-filter { background: #222c3d; border-color: #7ea8e6; color: #93c5fd; }
 .anc-deep-links { margin-top: 0.75rem; padding-top: 0.65rem; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 0.55rem; }
 .anc-deep-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .anc-deep-actions a, .anc-deep-actions button { min-height: 32px; font-size: 0.8rem; }
@@ -318,6 +398,11 @@ html[data-theme="dusk"] .usearch-box { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35
   .anc-sites-toolbar { width: 100%; flex-wrap: wrap; }
   .anc-sites-toolbar input[type="search"] { width: 100%; max-width: none; flex: 1 1 100%; }
   .anc-era-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .anc-dual-strip { gap: 0.35rem; }
+  .anc-dual-chip { flex: 1 1 calc(50% - 0.35rem); justify-content: space-between; min-width: 0; }
+  .anc-site-actions { width: 100%; }
+  .anc-site-actions button { flex: 1 1 45%; }
+  .export-bar-inline { width: 100%; }
 }
 
 .clade-link-btn {

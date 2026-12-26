@@ -12,11 +12,14 @@ import {
   normalizeVariantToken,
   orientRootFirst,
   parseUrlState,
+  summarizeAncientSites,
+  summarizeDualLineagePairs,
+  type AncientSiteRecord,
   type UniversalSearchVariant,
 } from '../src/utils/lineage.ts';
 import { resolveMtdnaAlias } from '../src/utils/editorialAtlas.ts';
 
-interface AncientSampleJson {
+interface AncientSampleJson extends AncientSiteRecord {
   code: string;
   haplogroup: string;
   mrca?: string | null;
@@ -338,4 +341,126 @@ test('orientRootFirst produces nearest-ancestor-first via on leaf-first ancient 
     checked++;
   }
   assert.ok(checked >= 4000, `expected >= 4000 burials checked, got ${checked}`);
+});
+
+test('summarizeAncientSites and summarizeDualLineagePairs extract real Tier 1 multi-clade cemeteries and mtDNA x Y-DNA pairs', async () => {
+  const allBurials = [...atlasData.ancient.geocoded, ...atlasData.ancient.pending_coords];
+  const sites = summarizeAncientSites(allBurials, { minSamples: 2, limit: 60 });
+  assert.ok(sites.length >= 20, `expected >= 20 Tier 1 multi-burial sites, got ${sites.length}`);
+  assert.ok(sites[0].clades.length >= 2, 'top site should be multi-clade');
+  assert.ok(
+    sites.every((s) => s.site && !/^(unknown|n\/a|na|n\.s\.|site n\.s\.|none|—|-|\?|unspecified)$/i.test(s.site)),
+    'placeholder sites must be excluded',
+  );
+
+  const pairs = summarizeDualLineagePairs(allBurials, 12);
+  assert.ok(pairs.length >= 8, `expected >= 8 dual-lineage pairs, got ${pairs.length}`);
+  assert.ok(pairs[0].count >= pairs[1].count, 'pairs sorted descending by count');
+  assert.ok(pairs.every((p) => p.mtdna && p.ydna && p.eras.length <= 3));
+
+  const res = await esbuild({
+    entryPoints: ['src/utils/ancientInsights.ts'],
+    bundle: true,
+    write: false,
+    format: 'esm',
+    platform: 'node',
+  });
+  const mod = (await import(
+    `data:text/javascript;base64,${Buffer.from(res.outputFiles[0].text).toString('base64')}`
+  )) as Record<string, unknown>;
+  assert.equal(typeof mod.mountAncientInsights, 'function');
+});
+
+function extractBracedBody(src: string, anchorPattern: RegExp): string {
+  const m = anchorPattern.exec(src);
+  assert.ok(m, `Missing anchor ${anchorPattern}`);
+  const braceStart = src.indexOf('{', m.index + m[0].length - 1);
+  assert.ok(braceStart >= 0, `Missing opening brace for ${anchorPattern}`);
+  let depth = 0;
+  for (let i = braceStart; i < src.length; i++) {
+    const ch = src[i];
+    if (ch === '{') depth++;
+    else if (ch === '}') {
+      depth--;
+      if (depth === 0) return src.slice(braceStart, i + 1);
+    }
+  }
+  assert.fail(`Unclosed block for ${anchorPattern}`);
+}
+
+test('ancientMap.ts clears stale cross-filters across onFilterSite, filterByClade, filterByEra, and filterByDualLineage', async () => {
+  const mapRes = await esbuild({
+    entryPoints: ['src/charts/ancientMap.ts'],
+    bundle: true,
+    write: false,
+    format: 'esm',
+    platform: 'browser',
+  });
+  assert.ok(mapRes.outputFiles[0].text.length > 0);
+
+  const src = readFileSync('src/charts/ancientMap.ts', 'utf8');
+  const resetMatch = /function\s+((?:reset|clear)\w*Filters?)\s*\(/.exec(src);
+  const resetFnName = resetMatch?.[1] ?? null;
+  if (resetFnName) {
+    const resetBody = extractBracedBody(src, new RegExp(`function\\s+${resetFnName}\\s*\\(`));
+    assert.match(resetBody, /activeCladeFilter\s*=\s*null/);
+    assert.match(resetBody, /activeDualFilter\s*=\s*null/);
+    assert.match(resetBody, /minYearFilter\s*=\s*null/);
+    assert.match(resetBody, /selectedBucket\s*=\s*null/);
+    assert.match(resetBody, /activeCultureId\s*=\s*null/);
+    assert.match(resetBody, /cultureQuery\s*=\s*''/);
+    assert.match(resetBody, /sexFilter\s*=\s*'ALL'/);
+    assert.match(resetBody, /ydnaFilter\s*=\s*'ALL'/);
+  }
+
+  const checkClears = (body: string, label: string, requiredInline: RegExp[]) => {
+    if (resetFnName && new RegExp(`\\b${resetFnName}\\s*\\(`).test(body)) return;
+    for (const pat of requiredInline) {
+      assert.match(body, pat, `${label} must clear ${pat}`);
+    }
+  };
+
+  const onFilterSiteBody = extractBracedBody(src, /onFilterSite\s*:\s*\([^)]*\)\s*=>\s*\{/);
+  checkClears(onFilterSiteBody, 'onFilterSite', [
+    /minYearFilter\s*=\s*null/,
+    /activeCladeFilter\s*=\s*null/,
+    /activeDualFilter\s*=\s*null/,
+    /selectedBucket\s*=\s*null/,
+    /activeCultureId\s*=\s*null/,
+    /sexFilter\s*=\s*'ALL'/,
+    /ydnaFilter\s*=\s*'ALL'/,
+  ]);
+
+  const filterByCladeBody = extractBracedBody(src, /filterByClade\s*\([^)]*\)(?::\s*void)?\s*\{/);
+  checkClears(filterByCladeBody, 'filterByClade', [
+    /minYearFilter\s*=\s*null/,
+    /activeDualFilter\s*=\s*null/,
+    /selectedBucket\s*=\s*null/,
+    /activeCultureId\s*=\s*null/,
+    /cultureQuery\s*=\s*''/,
+    /sexFilter\s*=\s*'ALL'/,
+    /ydnaFilter\s*=\s*'ALL'/,
+  ]);
+
+  const filterByEraBody = extractBracedBody(src, /filterByEra\s*\([^)]*\)(?::\s*void)?\s*\{/);
+  checkClears(filterByEraBody, 'filterByEra', [
+    /activeCladeFilter\s*=\s*null/,
+    /activeDualFilter\s*=\s*null/,
+    /selectedBucket\s*=\s*null/,
+    /activeCultureId\s*=\s*null/,
+    /cultureQuery\s*=\s*''/,
+    /sexFilter\s*=\s*'ALL'/,
+    /ydnaFilter\s*=\s*'ALL'/,
+  ]);
+
+  const filterByDualBody = extractBracedBody(src, /filterByDualLineage\s*\([^)]*\)(?::\s*void)?\s*\{/);
+  checkClears(filterByDualBody, 'filterByDualLineage', [
+    /minYearFilter\s*=\s*null/,
+    /activeCladeFilter\s*=\s*null/,
+    /selectedBucket\s*=\s*null/,
+    /activeCultureId\s*=\s*null/,
+    /cultureQuery\s*=\s*''/,
+    /sexFilter\s*=\s*'ALL'/,
+    /ydnaFilter\s*=\s*'ALL'/,
+  ]);
 });

@@ -1,5 +1,5 @@
 /**
- * SHARED ACROSS ALL FOUR ATLASES. Canonical copy: ydna-world-atlas. Run scripts/sync_suite.sh after editing.
+ * Shared across the 3-tier mtDNA Atlas Suite (mtdna-world-atlas, ireland-mtdna-atlas, u5-mtdna-atlas).
  * Serves <name>.core.json and <name>.rest.json next to the full data file, so the first chart does not wait
  * for thousands of ancient burials. The full file is untouched and stays the single source of truth.
  */

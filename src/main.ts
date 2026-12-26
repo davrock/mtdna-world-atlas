@@ -267,9 +267,6 @@ async function boot() {
 
   hydrateSummary(data);
   const citeText = `World mtDNA Atlas (${data.meta.tree_name}, accessed ${data.meta.generated_at_utc.slice(0, 10)}). Aggregate public statistics from FamilyTreeDNA Discover Mitotree. https://davrock.github.io/mtdna-world-atlas/`;
-  document.getElementById('cite-atlas-btn')?.addEventListener('click', () => {
-    void navigator.clipboard?.writeText(citeText);
-  });
   mountCiteButton(citeText);
   wireShareButton('share-view-btn');
 
@@ -277,7 +274,11 @@ async function boot() {
   const lookupSet = new Set(data.lookup.clades.map((c) => c.clade));
   let ancientInitPromise: Promise<void> | null = null;
   let ancientApi: {
+    redraw: () => void;
     focusSample: (code: string) => void;
+    filterByClade: (clade: string | null) => void;
+    filterByEra: (minYear: number | null, maxYear: number) => void;
+    filterByDualLineage: (mtGroup: string, yPrefix: string) => void;
     filterBucket: (b: string | null) => void;
     setCountryFilter: (country: string) => void;
   } | null = null;
@@ -296,7 +297,13 @@ async function boot() {
     mrcaCtrl?.setPair(clade, '', true);
   };
 
-  const ensureAncient = async (sample?: string, countryFilter?: string) => {
+  const ensureAncient = async (opts?: {
+    sample?: string;
+    country?: string;
+    clade?: string;
+    minYear?: number | null;
+    maxYear?: number;
+  }) => {
     if (!ancientInitPromise) {
       ancientInitPromise = (async () => {
         await restPromise;
@@ -322,6 +329,10 @@ async function boot() {
             const mapped = [clade, ...via].find((c) => lookupSet.has(c)) ?? 'L';
             jumpCompare(mapped);
           },
+          onComparePair: (a, b) => {
+            tabCtrl.activate(tabNames.indexOf('compare'), true);
+            mrcaCtrl?.setPair(a, b, true);
+          },
         });
       })().catch((err) => {
         ancientInitPromise = null;
@@ -329,12 +340,19 @@ async function boot() {
       });
     }
     await ancientInitPromise;
-    if (sample && ancientApi) {
-      activeSample = sample;
-      ancientApi.focusSample(sample);
+    if (!ancientApi || !opts) return;
+    if (opts.sample) {
+      activeSample = opts.sample;
+      ancientApi.focusSample(opts.sample);
     }
-    if (countryFilter && ancientApi) {
-      ancientApi.setCountryFilter(countryFilter);
+    if (opts.country) {
+      ancientApi.setCountryFilter(opts.country);
+    }
+    if (opts.clade !== undefined) {
+      ancientApi.filterByClade(opts.clade);
+    }
+    if (opts.maxYear !== undefined) {
+      ancientApi.filterByEra(opts.minYear ?? null, opts.maxYear);
     }
   };
 
@@ -352,7 +370,16 @@ async function boot() {
   });
 
   lttApi = initLttModule(data, showTip, hideTip);
-  phyloApi = initPhyloExplorerModule(data, showTip, hideTip, jumpCompare);
+  phyloApi = initPhyloExplorerModule(data, showTip, hideTip, jumpCompare, {
+    onOpenGeo: (clade) => {
+      tabCtrl.activate(tabNames.indexOf('global'), true);
+      geoApi?.selectClade(clade);
+    },
+    onOpenAncient: (clade) => {
+      tabCtrl.activate(tabNames.indexOf('ancient'), true);
+      void ensureAncient({ clade });
+    },
+  });
   geoApi = initGeoExplorerModule(
     data,
     showTip,
@@ -360,7 +387,17 @@ async function boot() {
     jumpCompare,
     (country) => {
       tabCtrl.activate(tabNames.indexOf('ancient'), true);
-      void ensureAncient(undefined, country);
+      void ensureAncient({ country });
+    },
+    {
+      onZoomTree: (clade) => {
+        tabCtrl.activate(tabNames.indexOf('phylo'), true);
+        zoomTreeWithFallback(clade, ['L']);
+      },
+      onFilterAncientClade: (clade) => {
+        tabCtrl.activate(tabNames.indexOf('ancient'), true);
+        void ensureAncient({ clade });
+      },
     },
   );
 
@@ -414,7 +451,7 @@ async function boot() {
     },
     onOpenBurial: (code) => {
       tabCtrl.activate(tabNames.indexOf('ancient'), true);
-      void ensureAncient(code);
+      void ensureAncient({ sample: code });
     },
   });
 
@@ -459,7 +496,7 @@ async function boot() {
       zoomTreeWithFallback(c, via);
     },
     jumpGeo: (c) => { tabCtrl.activate(tabNames.indexOf('global'), true); geoApi?.selectClade(c); },
-    jumpAncient: (sample) => { tabCtrl.activate(tabNames.indexOf('ancient'), true); void ensureAncient(sample); },
+    jumpAncient: (sample) => { tabCtrl.activate(tabNames.indexOf('ancient'), true); void ensureAncient({ sample }); },
     jumpCompare,
   });
   search = lookup;
@@ -491,7 +528,7 @@ async function boot() {
       if (idx >= 0) tabCtrl.activate(idx, false);
     }
     if (st.tab === 'compare' && (st.a || st.b)) mrcaCtrl?.setPair(st.a || 'H', st.b || '', false);
-    if (st.tab === 'ancient' && st.sample) void ensureAncient(st.sample);
+    if (st.tab === 'ancient' && st.sample) void ensureAncient({ sample: st.sample });
     if (st.tab === 'phylo' && st.clade) zoomTreeWithFallback(st.clade, st.via);
     if (st.clade) lookup.openFromUrl(st.clade, st.via);
     else setSuiteClade(null);

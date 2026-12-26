@@ -1,5 +1,5 @@
 /**
- * SHARED ACROSS ALL FOUR ATLASES. Canonical copy: ydna-world-atlas. Run scripts/sync_suite.sh after editing.
+ * Shared across the 3-tier mtDNA Atlas Suite (mtdna-world-atlas, ireland-mtdna-atlas, u5-mtdna-atlas).
  * Reproducibility & data-export helpers: aggregate CSV/JSON downloads with zero-PII provenance,
  * theme-aware SVG/PNG chart exports with citation bars, and idempotent export toolbars.
  */

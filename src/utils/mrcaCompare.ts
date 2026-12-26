@@ -10,6 +10,7 @@ import {
   matchClades,
   orientRootFirst,
   selectDefaultPartner,
+  ydnaOf,
   type AtlasId,
   type LineageSample,
 } from './lineage';
@@ -45,6 +46,7 @@ export interface MrcaBurial extends LineageSample {
   culture?: string | null;
   sex?: string | null;
   ydna?: string | null;
+  haplogroup_y?: string | null;
 }
 
 export interface MrcaPreset {
@@ -168,6 +170,7 @@ export function initMrcaCalculator(cfg: MrcaCompareConfig): MrcaCompareControlle
         <div class="mrca-action-btns">
           <button type="button" id="mrca-copy-link" class="btn-secondary">Copy Link</button>
           <button type="button" id="mrca-copy-summary" class="btn-secondary">Copy Summary</button>
+          <button type="button" id="mrca-copy-md" class="btn-secondary">Copy MD</button>
           <button type="button" id="mrca-export-json" class="btn-secondary">Export JSON</button>
         </div>
       </div>
@@ -196,6 +199,7 @@ export function initMrcaCalculator(cfg: MrcaCompareConfig): MrcaCompareControlle
   }
 
   let lastSummaryText = '';
+  let lastMarkdownText = '';
   let lastPayload: Record<string, unknown> = {};
 
   function render(pushUrl = false) {
@@ -208,6 +212,7 @@ export function initMrcaCalculator(cfg: MrcaCompareConfig): MrcaCompareControlle
     const eB = resolve(valB, entries, byLower);
     if (!eA || !eB) {
       lastSummaryText = '';
+      lastMarkdownText = '';
       lastPayload = {};
       outEl.innerHTML = `<div class="card"><p class="small-note">Enter two valid mtDNA haplogroups in this atlas (e.g. <code>H</code> and <code>U5</code>, or <code>K</code> and <code>U5</code>).</p></div>`;
       return;
@@ -234,6 +239,16 @@ export function initMrcaCalculator(cfg: MrcaCompareConfig): MrcaCompareControlle
     }).slice(0, 6);
 
     lastSummaryText = `${eA.clade} vs ${eB.clade} — MRCA: ${res.mrca} (~${year(res.mrcaYear)}, ~${res.yearsAgo?.toLocaleString() ?? '?'} yrs ago, ~${res.generations?.toLocaleString() ?? '?'} maternal generations at 25 yrs/gen). ${relLabel}.`;
+    const shareUrl = `${window.location.origin}${window.location.pathname}?tab=compare&a=${encodeURIComponent(eA.clade)}&b=${encodeURIComponent(eB.clade)}`;
+    lastMarkdownText = [
+      `**mtDNA MRCA: ${eA.clade} vs ${eB.clade}**`,
+      `- Deepest shared maternal ancestor: **${res.mrca}** (${year(res.mrcaYear)}, ~${res.yearsAgo?.toLocaleString() ?? '?'} yrs ago / ~${res.generations?.toLocaleString() ?? '?'} maternal generations)`,
+      `- Relationship: ${relLabel}`,
+      `- ${eA.clade} unique descent: ${res.branchA.length ? res.branchA.join(' › ') : '(direct ancestor)'}`,
+      `- ${eB.clade} unique descent: ${res.branchB.length ? res.branchB.join(' › ') : '(direct ancestor)'}`,
+      sharedBurials.length ? `- Shared ancient burials (${sharedBurials.length}${sharedBurials.length === 6 ? '+' : ''}): ${sharedBurials.slice(0, 3).map((b) => `${b.name} (${b.haplogroup}, ${year(b.year_mean)})`).join('; ')}` : null,
+      `- Interactive compare: ${shareUrl}`,
+    ].filter(Boolean).join('\n');
     lastPayload = {
       clade_a: eA.clade,
       clade_b: eB.clade,
@@ -336,10 +351,12 @@ export function initMrcaCalculator(cfg: MrcaCompareConfig): MrcaCompareControlle
         <h3>Ancient Burials Sharing <code>${esc(res.mrca)}</code> (${sharedBurials.length}${sharedBurials.length === 6 ? '+' : ''})</h3>
         ${
           sharedBurials.length
-            ? `<div class="table-scroll"><table class="data-table"><thead><tr><th>Burial</th><th>Sex</th><th>Date</th><th>mtDNA</th><th>Location</th></tr></thead><tbody>${sharedBurials
-                .map(
-                  (b) => `<tr class="clickable" data-burial="${esc(b.code)}"><td><strong>${esc(b.name)}</strong><br/><code class="muted">${esc(b.code)}</code></td><td>${b.sex === 'F' ? '♀' : b.sex === 'M' ? '♂' : '—'}</td><td>${year(b.year_mean)}</td><td><code>${esc(b.haplogroup)}</code></td><td>${esc(b.site || '—')}${b.country ? `, ${esc(b.country)}` : ''}</td></tr>`,
-                )
+            ? `<div class="table-scroll"><table class="data-table"><thead><tr><th>Burial</th><th>Sex</th><th>Date</th><th>mtDNA</th><th>Paired Y-DNA</th><th>Location</th><th></th></tr></thead><tbody>${sharedBurials
+                .map((b) => {
+                  const yStr = ydnaOf(b);
+                  const hasCladePage = byClade.has(b.haplogroup);
+                  return `<tr class="clickable" data-burial="${esc(b.code)}"><td><strong>${esc(b.name)}</strong><br/><code class="muted">${esc(b.code)}</code></td><td>${b.sex === 'F' ? '♀' : b.sex === 'M' ? '♂' : '—'}</td><td>${year(b.year_mean)}</td><td><code>${esc(b.haplogroup)}</code></td><td>${yStr ? `<code>${esc(yStr)}</code>` : '—'}</td><td>${esc(b.site || '—')}${b.country ? `, ${esc(b.country)}` : ''}</td><td style="white-space:nowrap;">${hasCladePage ? `<a class="btn-ghost" style="padding:0.12rem 0.42rem;font-size:0.74rem;" href="./clade/${encodeURIComponent(cladeSlug(b.haplogroup))}/">Clade</a> ` : ''}${cfg.onOpenBurial ? `<button type="button" class="btn-ghost" style="padding:0.12rem 0.42rem;font-size:0.74rem;" data-focus-burial="${esc(b.code)}">Map</button>` : ''}</td></tr>`;
+                })
                 .join('')}</tbody></table></div>`
             : '<p class="small-note">No ancient burials in this snapshot sit below the shared ancestor.</p>'
         }
@@ -350,7 +367,13 @@ export function initMrcaCalculator(cfg: MrcaCompareConfig): MrcaCompareControlle
       btn.addEventListener('click', () => cfg.onOpenClade?.(btn.dataset.openClade!));
     });
     outEl.querySelectorAll<HTMLTableRowElement>('tr[data-burial]').forEach((tr) => {
-      tr.addEventListener('click', () => cfg.onOpenBurial?.(tr.dataset.burial!));
+      tr.addEventListener('click', (ev) => {
+        if ((ev.target as HTMLElement).closest('a, button')) return;
+        cfg.onOpenBurial?.(tr.dataset.burial!);
+      });
+    });
+    outEl.querySelectorAll<HTMLButtonElement>('[data-focus-burial]').forEach((btn) => {
+      btn.addEventListener('click', () => cfg.onOpenBurial?.(btn.dataset.focusBurial!));
     });
   }
 
@@ -386,6 +409,10 @@ export function initMrcaCalculator(cfg: MrcaCompareConfig): MrcaCompareControlle
   document.getElementById('mrca-copy-summary')?.addEventListener('click', () => {
     if (!lastSummaryText) { showToast('Enter two valid haplogroups first'); return; }
     copyText(lastSummaryText, 'Copied MRCA summary').catch(() => showToast('Copy failed'));
+  });
+  document.getElementById('mrca-copy-md')?.addEventListener('click', () => {
+    if (!lastMarkdownText) { showToast('Enter two valid haplogroups first'); return; }
+    copyText(lastMarkdownText, 'Copied MRCA Markdown summary').catch(() => showToast('Copy failed'));
   });
   document.getElementById('mrca-export-json')?.addEventListener('click', () => {
     if (!lastSummaryText) { showToast('Enter two valid haplogroups first'); return; }

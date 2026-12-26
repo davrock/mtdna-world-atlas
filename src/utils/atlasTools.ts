@@ -1,5 +1,5 @@
 /**
- * SHARED ACROSS ALL FOUR ATLASES. Canonical copy: ydna-world-atlas. Run scripts/sync_suite.sh after editing.
+ * Shared across the 3-tier mtDNA Atlas Suite (mtdna-world-atlas, ireland-mtdna-atlas, u5-mtdna-atlas).
  * URL state with working Back/Forward, copy-to-clipboard, keyboard shortcuts and citations.
  */
 import { buildQuery, parseUrlState, type UrlState } from './lineage';

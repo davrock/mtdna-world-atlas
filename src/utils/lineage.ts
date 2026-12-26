@@ -324,3 +324,272 @@ export function buildFullPaths(
   for (const c of clades) resolve(c.clade, new Set());
   return memo;
 }
+
+export interface AncientSiteRecord {
+  code: string;
+  name: string;
+  haplogroup: string;
+  year_mean: number | null;
+  country?: string | null;
+  site?: string | null;
+  culture?: string | null;
+  time_period?: string | null;
+  sex?: string | null;
+  ydna?: string | null;
+  haplogroup_y?: string | null;
+  major_clade?: string | null;
+  group?: string | null;
+  color?: string;
+  ancestors?: string[];
+}
+
+export interface AncientSiteSummary {
+  key: string;
+  site: string;
+  country: string;
+  count: number;
+  femaleCount: number;
+  maleCount: number;
+  pairedYCount: number;
+  minYear: number | null;
+  maxYear: number | null;
+  clades: { clade: string; count: number; color: string }[];
+  ydnaTop: { clade: string; count: number }[];
+  samples: { code: string; name: string; haplogroup: string; sex: string | null; year_mean: number | null }[];
+}
+
+const PLACEHOLDER_TOKENS = new Set([
+  '',
+  'unknown',
+  'n/a',
+  'na',
+  'n.s.',
+  'site n.s.',
+  'none',
+  '—',
+  '-',
+  '?',
+  'unspecified',
+]);
+
+export function ydnaOf(s: { ydna?: string | null; haplogroup_y?: string | null }): string {
+  const raw = (s.ydna ?? s.haplogroup_y ?? '').trim();
+  if (!raw || PLACEHOLDER_TOKENS.has(raw.toLowerCase())) return '';
+  return raw;
+}
+
+export function mtGroupOf(s: { group?: string | null; major_clade?: string | null; haplogroup?: string | null }): string {
+  return (s.group || s.major_clade || s.haplogroup || '').trim();
+}
+
+export function normalizeYdnaPrefix(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const clean = raw.replace(/\([^)]*\)/g, '').trim();
+  if (!clean || PLACEHOLDER_TOKENS.has(clean.toLowerCase())) return null;
+  if (!/^[A-Za-z]/.test(clean)) return null;
+  const up = clean.toUpperCase();
+  if (/^R1B/.test(up) || /^R-(?:L21|M269|DF13|U106|P312)(?:[^A-Z0-9]|$)/.test(up)) return 'R1b';
+  if (/^R1A/.test(up)) return 'R1a';
+  if (up.startsWith('R')) return 'R';
+  if (/^I2/.test(up)) return 'I2';
+  if (/^I1/.test(up)) return 'I1';
+  if (up.startsWith('I')) return 'I';
+  if (/^G2A/.test(up)) return 'G2a';
+  if (/^J2/.test(up)) return 'J2';
+  if (/^J1/.test(up)) return 'J1';
+  if (/^E1B/.test(up)) return 'E1b';
+  if (/^N1/.test(up)) return 'N1';
+  if (/^Q1/.test(up)) return 'Q1';
+  const normalized = clean.charAt(0).toUpperCase() + clean.slice(1);
+  const m = /^([A-Z][0-9]?[a-z]?)/.exec(normalized);
+  return m ? m[1] : null;
+}
+
+export function summarizeAncientSites(
+  samples: AncientSiteRecord[],
+  opts?: { minSamples?: number; multiCladeOnly?: boolean; limit?: number },
+): AncientSiteSummary[] {
+  const minSamples = opts?.minSamples ?? 2;
+  const multiCladeOnly = opts?.multiCladeOnly ?? false;
+  const limit = opts?.limit ?? 60;
+
+  interface Bucket {
+    key: string;
+    site: string;
+    country: string;
+    count: number;
+    femaleCount: number;
+    maleCount: number;
+    pairedYCount: number;
+    minYear: number | null;
+    maxYear: number | null;
+    cladeMap: Map<string, { clade: string; count: number; color: string }>;
+    yMap: Map<string, number>;
+    samples: { code: string; name: string; haplogroup: string; sex: string | null; year_mean: number | null }[];
+  }
+
+  const buckets = new Map<string, Bucket>();
+  for (const s of samples) {
+    const siteName = (s.site ?? '').trim();
+    if (!siteName || PLACEHOLDER_TOKENS.has(siteName.toLowerCase())) continue;
+    const countryName = (s.country ?? '').trim();
+    const key = `${siteName.toLowerCase()}|${countryName.toLowerCase() || 'unspecified'}`;
+    let b = buckets.get(key);
+    if (!b) {
+      b = {
+        key,
+        site: siteName,
+        country: countryName,
+        count: 0,
+        femaleCount: 0,
+        maleCount: 0,
+        pairedYCount: 0,
+        minYear: null,
+        maxYear: null,
+        cladeMap: new Map(),
+        yMap: new Map(),
+        samples: [],
+      };
+      buckets.set(key, b);
+    }
+    b.count += 1;
+    if (s.sex === 'F') b.femaleCount += 1;
+    else if (s.sex === 'M') b.maleCount += 1;
+
+    if (s.year_mean !== null && s.year_mean !== undefined && Number.isFinite(s.year_mean)) {
+      b.minYear = b.minYear === null ? s.year_mean : Math.min(b.minYear, s.year_mean);
+      b.maxYear = b.maxYear === null ? s.year_mean : Math.max(b.maxYear, s.year_mean);
+    }
+
+    const mt = mtGroupOf(s) || s.haplogroup;
+    if (mt) {
+      const prev = b.cladeMap.get(mt);
+      if (prev) prev.count += 1;
+      else b.cladeMap.set(mt, { clade: mt, count: 1, color: s.color || '#64748b' });
+    }
+
+    const yRaw = ydnaOf(s);
+    const yPref = normalizeYdnaPrefix(yRaw);
+    if (yPref) {
+      b.pairedYCount += 1;
+      b.yMap.set(yPref, (b.yMap.get(yPref) ?? 0) + 1);
+    }
+
+    b.samples.push({
+      code: s.code,
+      name: s.name,
+      haplogroup: s.haplogroup,
+      sex: s.sex ?? null,
+      year_mean: s.year_mean,
+    });
+  }
+
+  const out: AncientSiteSummary[] = [];
+  for (const b of buckets.values()) {
+    if (b.count < minSamples) continue;
+    const clades = Array.from(b.cladeMap.values()).sort((a, c) => c.count - a.count || a.clade.localeCompare(c.clade));
+    if (multiCladeOnly && clades.length < 2) continue;
+    const ydnaTop = Array.from(b.yMap.entries())
+      .map(([clade, count]) => ({ clade, count }))
+      .sort((a, c) => c.count - a.count || a.clade.localeCompare(c.clade));
+    b.samples.sort((a, c) => (a.year_mean ?? 99999) - (c.year_mean ?? 99999) || a.code.localeCompare(c.code));
+    out.push({
+      key: b.key,
+      site: b.site,
+      country: b.country,
+      count: b.count,
+      femaleCount: b.femaleCount,
+      maleCount: b.maleCount,
+      pairedYCount: b.pairedYCount,
+      minYear: b.minYear,
+      maxYear: b.maxYear,
+      clades,
+      ydnaTop,
+      samples: b.samples,
+    });
+  }
+
+  out.sort((a, b) => {
+    const aMulti = a.clades.length >= 2 ? 1 : 0;
+    const bMulti = b.clades.length >= 2 ? 1 : 0;
+    return bMulti - aMulti || b.count - a.count || b.clades.length - a.clades.length || a.site.localeCompare(b.site);
+  });
+
+  return out.slice(0, limit);
+}
+
+const ERA_ORDER: { label: string; max: number }[] = [
+  { label: 'Paleolithic', max: -10000 },
+  { label: 'Mesolithic', max: -4000 },
+  { label: 'Neolithic', max: -2500 },
+  { label: 'Bronze Age', max: -800 },
+  { label: 'Iron Age', max: 400 },
+  { label: 'Medieval+', max: Infinity },
+];
+
+function classifyDualEra(yearMean: number | null): { idx: number; label: string } | null {
+  if (yearMean === null || !Number.isFinite(yearMean)) return null;
+  for (let i = 0; i < ERA_ORDER.length; i++) {
+    if (yearMean <= ERA_ORDER[i].max) return { idx: i, label: ERA_ORDER[i].label };
+  }
+  return { idx: ERA_ORDER.length - 1, label: 'Medieval+' };
+}
+
+export function summarizeDualLineagePairs(
+  samples: AncientSiteRecord[],
+  limit = 12,
+): { mtdna: string; ydna: string; count: number; eras: string[]; exampleCode: string }[] {
+  interface PairAcc {
+    mtdna: string;
+    ydna: string;
+    count: number;
+    eraSet: Map<number, string>;
+    exampleCode: string;
+    exampleYear: number;
+  }
+  const map = new Map<string, PairAcc>();
+
+  for (const s of samples) {
+    const yRaw = ydnaOf(s);
+    if (!yRaw && s.sex !== 'M') continue;
+    const ydna = normalizeYdnaPrefix(yRaw);
+    if (!ydna) continue;
+    const mtdna = mtGroupOf(s);
+    if (!mtdna) continue;
+    const key = `${mtdna}|${ydna}`;
+    const y = s.year_mean ?? 99999;
+    let acc = map.get(key);
+    if (!acc) {
+      acc = {
+        mtdna,
+        ydna,
+        count: 0,
+        eraSet: new Map(),
+        exampleCode: s.code,
+        exampleYear: y,
+      };
+      map.set(key, acc);
+    }
+    acc.count += 1;
+    if (y < acc.exampleYear) {
+      acc.exampleYear = y;
+      acc.exampleCode = s.code;
+    }
+    const era = classifyDualEra(s.year_mean);
+    if (era) acc.eraSet.set(era.idx, era.label);
+  }
+
+  return Array.from(map.values())
+    .sort((a, b) => b.count - a.count || a.mtdna.localeCompare(b.mtdna) || a.ydna.localeCompare(b.ydna))
+    .slice(0, limit)
+    .map((p) => ({
+      mtdna: p.mtdna,
+      ydna: p.ydna,
+      count: p.count,
+      eras: Array.from(p.eraSet.entries())
+        .sort((a, b) => a[0] - b[0])
+        .slice(0, 3)
+        .map((e) => e[1]),
+      exampleCode: p.exampleCode,
+    }));
+}

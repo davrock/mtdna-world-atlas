@@ -13,12 +13,18 @@ export function fmtCarriers(n: number | null): string {
   return `~${n.toLocaleString()}`;
 }
 
+export interface GeoExplorerOpts {
+  onZoomTree?: (clade: string) => void;
+  onFilterAncientClade?: (clade: string) => void;
+}
+
 export function initGeoExplorerModule(
   data: AtlasData,
   showTip: (ev: MouseEvent, html: string) => void,
   hideTip: () => void,
   onCompare?: (clade: string) => void,
   onSelectCountryAncient?: (country: string) => void,
+  opts?: GeoExplorerOpts,
 ) {
   const selectEl = document.getElementById('geo-clade-select') as HTMLSelectElement;
   const btnPrev = document.getElementById('mode-prev') as HTMLButtonElement;
@@ -262,6 +268,8 @@ export function initGeoExplorerModule(
           <td>${c.ancient_count}</td>
           <td style="white-space:nowrap;">
             <a class="btn-ghost" style="padding:0.15rem 0.45rem;font-size:0.74rem;" href="./clade/${encodeURIComponent(cladeSlug(c.clade))}/">Page</a>
+            ${opts?.onZoomTree ? `<button type="button" class="btn-ghost" style="padding:0.15rem 0.45rem;font-size:0.74rem;" data-zoom-tree="${esc(c.clade)}">Zoom in Tree</button>` : ''}
+            ${opts?.onFilterAncientClade ? `<button type="button" class="btn-ghost" style="padding:0.15rem 0.45rem;font-size:0.74rem;" data-anc-clade="${esc(c.clade)}">Ancient Map</button>` : ''}
             <a class="btn-ghost" style="padding:0.15rem 0.45rem;font-size:0.74rem;" href="${esc(c.discover_url)}" target="_blank" rel="noopener">Discover &nearr;</a>
             ${onCompare ? `<button type="button" class="btn-ghost" style="padding:0.15rem 0.45rem;font-size:0.74rem;" data-cmp="${esc(c.clade)}">Compare</button>` : ''}
           </td>
@@ -276,6 +284,12 @@ export function initGeoExplorerModule(
     });
     tableBody.querySelectorAll<HTMLButtonElement>('button[data-cmp]').forEach((b) => {
       b.addEventListener('click', () => onCompare?.(b.dataset.cmp!));
+    });
+    tableBody.querySelectorAll<HTMLButtonElement>('button[data-zoom-tree]').forEach((b) => {
+      b.addEventListener('click', () => opts?.onZoomTree?.(b.dataset.zoomTree!));
+    });
+    tableBody.querySelectorAll<HTMLButtonElement>('button[data-anc-clade]').forEach((b) => {
+      b.addEventListener('click', () => opts?.onFilterAncientClade?.(b.dataset.ancClade!));
     });
   }
 
@@ -296,6 +310,8 @@ export function initGeoExplorerModule(
   }
 
   selectEl.addEventListener('change', () => selectClade(selectEl.value));
+  document.getElementById('geo-zoom-tree-btn')?.addEventListener('click', () => opts?.onZoomTree?.(selectedCladeKey));
+  document.getElementById('geo-ancient-clade-btn')?.addEventListener('click', () => opts?.onFilterAncientClade?.(selectedCladeKey));
   btnPrev.addEventListener('click', () => setMode('prev'));
   btnPop.addEventListener('click', () => setMode('pop'));
   btnRaw.addEventListener('click', () => setMode('raw'));

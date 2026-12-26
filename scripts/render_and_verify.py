@@ -3,10 +3,12 @@
 import base64
 import http.server
 import json
+import os
 import shutil
 import socket
 import socketserver
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -18,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 POSTER_DIR = ROOT / "poster"
 PUBLIC_DIR = ROOT / "public"
-VERIFY_DIR = Path("/tmp/mtdna-world-verify")
+VERIFY_DIR = Path(os.environ.get("VERIFY_DIR") or str(Path(tempfile.gettempdir()) / "mtdna-world-verify"))
 
 
 def free_port() -> int:
@@ -50,11 +52,16 @@ def start_chrome():
     chrome = shutil.which("google-chrome") or shutil.which("chromium") or "google-chrome"
     proc = subprocess.Popen(
         [chrome, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", f"--remote-debugging-port={cdp_port}", f"--user-data-dir={user_dir}", "about:blank"],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
     )
     base = f"http://127.0.0.1:{cdp_port}"
     deadline = time.time() + 15
     while time.time() < deadline:
+        rc = proc.poll()
+        if rc is not None:
+            err_msg = (proc.stderr.read() if proc.stderr else b"").decode("utf-8", errors="replace").strip()
+            shutil.rmtree(user_dir, ignore_errors=True)
+            raise RuntimeError(f"Headless Chrome exited early with code {rc}: {err_msg}")
         try:
             with urllib.request.urlopen(f"{base}/json/version", timeout=1) as r:
                 if r.status == 200:
@@ -62,7 +69,12 @@ def start_chrome():
         except Exception:
             time.sleep(0.15)
     proc.terminate()
-    raise RuntimeError("Headless Chrome did not start")
+    try:
+        proc.wait(timeout=5)
+    except Exception:
+        proc.kill()
+    shutil.rmtree(user_dir, ignore_errors=True)
+    raise RuntimeError("Headless Chrome did not start within 15s")
 
 
 class Cdp:
@@ -81,7 +93,10 @@ class Cdp:
         cid = self.mid
         self.ws.send(json.dumps({"id": cid, "method": method, "params": params or {}}))
         while True:
-            msg = json.loads(self.ws.recv())
+            raw = self.ws.recv()
+            if not raw:
+                raise RuntimeError("CDP WebSocket closed unexpectedly before response")
+            msg = json.loads(raw)
             if msg.get("method") == "Runtime.exceptionThrown":
                 self.errors.append(msg["params"]["exceptionDetails"].get("text", "Exception"))
             elif msg.get("method") == "Log.entryAdded":
@@ -131,6 +146,7 @@ def main():
     httpd, port = start_server()
     proc, cdp_base, user_dir = start_chrome()
     url_base = f"http://127.0.0.1:{port}"
+    completed = False
     try:
         # 1. Poster PNG & PDF
         p = Cdp(cdp_base, f"{url_base}/poster.html")
@@ -246,7 +262,7 @@ def main():
         time.sleep(0.25)
         (VERIFY_DIR / "02b-phylo-variants.png").write_bytes(base64.b64decode(app.send("Page.captureScreenshot", {"format": "png"})["data"]))
 
-        # Verify Ancient Era Jump + Modern Hotspot Overlay + Co-Burials + Y-DNA Filter + Reset
+        # Verify Ancient Era Jump + Modern Hotspot Overlay + Co-Burials + Y-DNA Filter + Sites Explorer + Dual-Lineage + Reset
         app.eval("document.getElementById('tab-ancient').click();")
         time.sleep(0.6)
         anc_chk = app.eval("""({
@@ -254,8 +270,19 @@ def main():
           hasReset: !!document.getElementById('anc-filter-reset'),
           hasDeepLinks: !!document.querySelector('#anc-detail .anc-deep-links'),
           coburialCount: document.querySelectorAll('#anc-detail .anc-coburial-chip').length,
+          hasSitesExplorer: !!document.getElementById('anc-sites-explorer'),
+          siteCards: document.querySelectorAll('#anc-sites-explorer .anc-site-card').length,
+          dualChips: document.querySelectorAll('#anc-sites-explorer .anc-dual-chip').length,
+          hasExportJson: !!document.getElementById('export-anc-json'),
         })""")
         assert anc_chk["hasYdnaSel"] and anc_chk["hasReset"] and anc_chk["hasDeepLinks"], f"Ancient detail/filter controls missing: {anc_chk}"
+        assert anc_chk["hasSitesExplorer"] and anc_chk["siteCards"] > 0 and anc_chk["dualChips"] > 0 and anc_chk["hasExportJson"], f"Ancient sites explorer / dual-lineage missing: {anc_chk}"
+        app.eval("document.querySelector('#anc-sites-explorer .anc-dual-chip')?.click()")
+        time.sleep(0.2)
+        dual_filter_txt = app.eval("document.getElementById('anc-active-filter')?.textContent || ''")
+        assert "×" in dual_filter_txt, f"Dual-lineage chip did not set active filter badge: '{dual_filter_txt}'"
+        app.eval("document.getElementById('anc-filter-reset').click()")
+        time.sleep(0.15)
         if anc_chk["coburialCount"] > 0:
           before_title = app.eval("document.querySelector('#anc-detail h3')?.textContent || ''")
           app.eval("document.querySelector('#anc-detail .anc-coburial-chip')?.click()")
@@ -273,6 +300,16 @@ def main():
         app.eval("document.querySelector('#anc-era-strip').scrollIntoView({block:'start'})")
         time.sleep(0.25)
         (VERIFY_DIR / "03b-ancient-hotspots.png").write_bytes(base64.b64decode(app.send("Page.captureScreenshot", {"format": "png"})["data"]))
+
+        # Verify Cross-Tab filterByClade jump from Global -> Ancient Map
+        app.eval("document.getElementById('tab-global').click();")
+        time.sleep(0.25)
+        app.eval("document.getElementById('geo-ancient-clade-btn')?.click();")
+        time.sleep(0.35)
+        clade_filter_txt = app.eval("document.getElementById('anc-active-filter')?.textContent || ''")
+        assert "Clade:" in clade_filter_txt, f"Cross-tab filterByClade from Global->Ancient failed: '{clade_filter_txt}'"
+        app.eval("document.getElementById('anc-filter-reset').click()")
+        time.sleep(0.15)
 
         # Verify Bias Chart + 1.0x note + heatmap highlight on Global tab
         app.eval("document.getElementById('tab-global').click();")
@@ -357,8 +394,8 @@ def main():
         assert not dl.errors, f"Deep-link regression errors: {dl.errors}"
         dl.close()
 
-        # 3. Static /clade/ A-Z Directory & /clade/H/ page checks
-        for route, label in [("/clade/", "clade-dir"), ("/clade/H/", "clade-H"), ("/clade/U5b1d1a5/", "clade-U5b1d1a5")]:
+        # 3. Static /clade/ A-Z Directory & flagship /clade/<slug>/ 3-SVG dossier checks
+        for route, label in [("/clade/", "clade-dir"), ("/clade/H/", "clade-H"), ("/clade/U5/", "clade-U5"), ("/clade/U5b1d1a5/", "clade-U5b1d1a5")]:
             cp = Cdp(cdp_base, f"{url_base}{route}")
             cp.send("Runtime.enable")
             cp.send("Log.enable")
@@ -368,8 +405,11 @@ def main():
             time.sleep(0.3)
             if route == "/clade/H/":
                 assert cp.eval("document.querySelectorAll('.chip-warn').length > 0"), "Expected .chip-warn on /clade/H/"
+            if route in ("/clade/H/", "/clade/U5/"):
+                svg_n = cp.eval("document.querySelectorAll('main svg').length")
+                assert svg_n >= 3, f"Expected >= 3 inline SVGs on {route}, got {svg_n}"
             if route == "/clade/":
-                assert cp.eval("document.querySelectorAll('#dir-body tr').length >= 200"), "Directory table rows missing!"
+                assert cp.eval("document.querySelectorAll('#grid .ranked-card').length >= 200"), "Directory ranked cards missing!"
             # Dusk toggle check
             cp.eval("document.getElementById('dusk-btn')?.click()")
             time.sleep(0.15)
@@ -385,11 +425,18 @@ def main():
             assert cov <= 2, f"Static {route} mobile overflow: {cov}px"
             assert not cp.errors, f"Static {route} errors: {cp.errors}"
             cp.close()
+        completed = True
     finally:
         proc.terminate()
-        proc.wait(timeout=5)
+        try:
+            proc.wait(timeout=5)
+        except Exception:
+            proc.kill()
         httpd.shutdown()
         shutil.rmtree(user_dir, ignore_errors=True)
+    if not completed:
+        print("ERROR: Verification did not complete!", file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

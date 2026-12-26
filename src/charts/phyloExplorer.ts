@@ -1,6 +1,7 @@
 import * as d3 from 'd3';
 import type { AtlasData, PhyloNode } from '../types';
 import { cladeSlug, normalizeVariantToken } from '../utils/lineage';
+import { downloadCsv } from '../utils/researchExport';
 import { esc } from '../utils/suite';
 import { fmtYear } from './ltt';
 
@@ -37,15 +38,22 @@ interface HierarchyDatum extends PhyloNode {
   own_weight: number;
 }
 
+export interface PhyloExplorerOpts {
+  onOpenGeo?: (clade: string) => void;
+  onOpenAncient?: (clade: string) => void;
+}
+
 export function initPhyloExplorerModule(
   data: AtlasData,
   showTip: (ev: MouseEvent, html: string) => void,
   hideTip: () => void,
   onCompare?: (clade: string) => void,
+  opts?: PhyloExplorerOpts,
 ) {
   const nodes = data.phylogeny.nodes;
   const nodeMap = new Map<string, PhyloNode>(nodes.map((n) => [n.clade, n]));
   const lookupSet = new Set(data.lookup.clades.map((c) => c.clade));
+  const majorSet = new Set(data.major_clades.map((m) => m.clade));
 
   const directChildrenSum = new Map<string, number>();
   const loadedChildrenCount = new Map<string, number>();
@@ -140,6 +148,7 @@ export function initPhyloExplorerModule(
         </div>`
       : '';
 
+    const geoTarget = majorSet.has(n.clade) ? n.clade : majorSet.has(n.major_clade) ? n.major_clade : '';
     detailEl.innerHTML = `
       <div class="card-head-row" style="margin-bottom:0.35rem;">
         <h3 style="margin:0;"><code>${esc(n.clade)}</code></h3>
@@ -158,12 +167,16 @@ export function initPhyloExplorerModule(
         ${n.parent ? `<button type="button" id="phylo-zoom-parent" class="btn-secondary">&uarr; Zoom Out</button>` : ''}
         ${n.clade !== 'L' ? '<button type="button" id="phylo-zoom-root" class="btn-ghost">Reset to L</button>' : ''}
         ${lookupSet.has(n.clade) ? `<a class="btn-secondary" href="./clade/${encodeURIComponent(cladeSlug(n.clade))}/">Clade page</a>` : ''}
+        ${opts?.onOpenGeo && geoTarget ? `<button type="button" id="phylo-geo-btn" class="btn-secondary">Top Homelands</button>` : ''}
+        ${opts?.onOpenAncient ? `<button type="button" id="phylo-ancient-btn" class="btn-secondary">Ancient Burials</button>` : ''}
         ${onCompare ? '<button type="button" id="phylo-compare-btn" class="btn-ghost">Compare MRCA</button>' : ''}
         <a class="btn-ghost" href="${esc(n.discover_url)}" target="_blank" rel="noopener">Discover &nearr;</a>
       </div>
     `;
     document.getElementById('phylo-zoom-parent')?.addEventListener('click', () => { if (n.parent) zoomToClade(n.parent); });
     document.getElementById('phylo-zoom-root')?.addEventListener('click', () => zoomToClade('L'));
+    document.getElementById('phylo-geo-btn')?.addEventListener('click', () => { if (geoTarget) opts?.onOpenGeo?.(geoTarget); });
+    document.getElementById('phylo-ancient-btn')?.addEventListener('click', () => opts?.onOpenAncient?.(n.clade));
     document.getElementById('phylo-compare-btn')?.addEventListener('click', () => onCompare?.(n.clade));
   }
 
@@ -447,6 +460,44 @@ export function initPhyloExplorerModule(
   btnBranch?.addEventListener('click', () => setColor('branch'));
   btnEra?.addEventListener('click', () => setColor('era'));
   btnBot?.addEventListener('click', () => setColor('bottleneck'));
+
+  document.getElementById('export-phylo-csv')?.addEventListener('click', () => {
+    downloadCsv(
+      'mtdna-world-phylogeny.csv',
+      [
+        'Clade',
+        'Parent',
+        'Depth',
+        'MajorClade',
+        'Testers',
+        'FormedMean',
+        'TmrcaMean',
+        'BottleneckYrs',
+        'ChildCount',
+        'CodingCount',
+        'HvrCount',
+        'FastCount',
+        'SlowCount',
+        'OwnVariants',
+      ],
+      nodes.map((n) => [
+        n.clade,
+        n.parent ?? '',
+        n.depth,
+        n.major_clade,
+        n.testers,
+        n.formed_mean ?? '',
+        n.tmrca_mean ?? '',
+        n.bottleneck_yrs ?? '',
+        n.child_count,
+        n.coding_count,
+        n.hvr_count,
+        n.fast_count,
+        n.slow_count,
+        n.own_variants.map((v) => `${v.name}(${v.region}/${v.rate_class})`).join('; '),
+      ]),
+    );
+  });
 
   renderLegend();
   renderBreadcrumb();
